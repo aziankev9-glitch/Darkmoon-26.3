@@ -716,8 +716,8 @@ com.google.zxing.integration.android.IntentResult r=com.google.zxing.integration
  }}
  TextView status=txt("🐕 Совпадения слева направо · 3–5 символов",14,0xffffd58a,true);status.setGravity(Gravity.CENTER);add(body,status);
  TextView bonus=txt("🏠 Три лапы на барабанах 1, 3, 5 запускают бонус",12,MUTED,false);bonus.setGravity(Gravity.CENTER);add(body,bonus);
- EditText stake=field("Ставка 1 000–1 000 000 ₽",8194);
- final int[] stakeValues={1000,5000,10000,100000,150000,250000,500000,1000000};
+ EditText stake=field("Ставка 1 000–5 000 000 ₽",8194);
+ final int[] stakeValues={1000,5000,10000,100000,150000,250000,500000,1000000,5000000};
  stake.setText(String.valueOf(getPreferences(0).getInt("dogStake",1000)));
  LinearLayout controls=new LinearLayout(this);controls.setGravity(Gravity.CENTER_VERTICAL);
  TextView minus=txt("−",26,WHITE,true),plus=txt("+",26,WHITE,true);
@@ -737,7 +737,7 @@ com.google.zxing.integration.android.IntentResult r=com.google.zxing.integration
  buy.setGravity(Gravity.CENTER);pad(buy,12,17,12,17);buy.setBackground(shape(0xff68345c,18));add(body,buy);
  buy.setOnClickListener(v->{if(running[0])return;try{
  double bet=Double.parseDouble(stake.getText().toString().replace(',','.'));
- if(!Double.isFinite(bet)||bet<1000||bet>1000000)throw new Exception();
+ if(!Double.isFinite(bet)||bet<1000||bet>5000000)throw new Exception();
  double cost=bet*100;
  if(cost>balance){Toast.makeText(this,"Недостаточно виртуальных средств: нужно "+rub(cost),Toast.LENGTH_LONG).show();return;}
  Dialog purchase=new Dialog(this);LinearLayout offer=new LinearLayout(this);offer.setOrientation(1);pad(offer,20,16,20,20);GradientDrawable gold=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff51251c,0xff23152c});gold.setCornerRadius(dp(24));gold.setStroke(dp(2),0xffffcb68);offer.setBackground(gold);offer.addView(new DogRoof(this),new LinearLayout.LayoutParams(-1,dp(100)));TextView title=txt("ЗОЛОТОЙ БОНУС",23,0xffffd36e,true);title.setGravity(Gravity.CENTER);offer.addView(title);TextView details=txt("Ставка: "+rub(bet)+"\nСтоимость: "+rub(cost)+" (100×)\n\n9–27 автоматических вращений\nБудки ×2 и ×3 остаются на поле\nВыигрыши суммируются\n\nТолько виртуальные средства.",16,0xffffe5bc,false);pad(details,8,16,8,16);offer.addView(details);TextView confirm=txt("КУПИТЬ · "+rub(cost),18,0xff43220f,true);confirm.setGravity(Gravity.CENTER);pad(confirm,8,16,8,16);confirm.setBackground(shape(0xffffc55e,16));offer.addView(confirm);TextView cancel=txt("Отмена",16,0xffffe5bc,false);cancel.setGravity(Gravity.CENTER);pad(cancel,8,16,8,8);offer.addView(cancel);cancel.setOnClickListener(w->purchase.dismiss());confirm.setOnClickListener(w->{purchase.dismiss();
@@ -746,13 +746,13 @@ com.google.zxing.integration.android.IntentResult r=com.google.zxing.integration
  funds.setText("Игровой баланс: "+rub(balance));
  bonus.setText("🎁 Бесплатных вращений: "+free[0]);spin.setText("🎁 БЕСПЛАТНО · "+free[0]);spin.postDelayed(()->{if(!running[0]&&spin.isAttachedToWindow())spin.performClick();},900);
  });purchase.setContentView(offer);if(purchase.getWindow()!=null){purchase.getWindow().setBackgroundDrawableResource(android.R.color.transparent);purchase.getWindow().setLayout(-1,-2);}purchase.show();if(purchase.getWindow()!=null)purchase.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.94),-2);
- }catch(Exception e){Toast.makeText(this,"Введите ставку от 1 000 до 1 000 000 ₽",Toast.LENGTH_SHORT).show();}});
+ }catch(Exception e){Toast.makeText(this,"Введите ставку от 1 000 до 5 000 000 ₽",Toast.LENGTH_SHORT).show();}});
  if(free[0]>0){bonusActive[0]=true;bonus.setText("🎁 Бесплатных вращений: "+free[0]);spin.setText("🎁 БЕСПЛАТНО · "+free[0]);spin.postDelayed(()->{if(!running[0]&&spin.isAttachedToWindow())spin.performClick();},1000);}
  final String[] symbols={"МОПС","ТАКСА","КОСТЬ","ОШЕЙНИК","РОТВЕЙЛЕР","A","K","Q","J","БУДКА","WILD\n2×","WILD\n3×"};
  final int[][] lines={{1,1,1,1,1},{0,0,0,0,0},{2,2,2,2,2},{0,1,2,1,0},{2,1,0,1,2},{0,0,1,2,2},{2,2,1,0,0},{1,0,0,0,1},{1,2,2,2,1},{0,1,1,1,0},{2,1,1,1,2},{1,0,1,2,1},{1,2,1,0,1},{0,1,0,1,0},{2,1,2,1,2},{0,2,0,2,0},{2,0,2,0,2},{0,1,2,2,2},{2,1,0,0,0},{1,1,0,1,1}};
  spin.setOnClickListener(v->{if(running[0])return;try{
  double bet=Double.parseDouble(stake.getText().toString().replace(',','.'));
- if(!Double.isFinite(bet)||bet<1000||bet>1000000||(free[0]==0&&bet>balance))throw new Exception();
+ if(!Double.isFinite(bet)||bet<1000||bet>5000000||(free[0]==0&&bet>balance))throw new Exception();
  boolean isFree=free[0]>0;if(isFree){free[0]--;bonusActive[0]=true;}else{bonusActive[0]=false;for(int[] rr:sticky)Arrays.fill(rr,0);balance-=bet;}final double wager=isFree?bonusBet[0]:bet;getPreferences(0).edit().putInt("dogFree",free[0]).apply();save();running[0]=true;spin.setEnabled(false);status.setText(isFree?"🎁 Бесплатное вращение":"🎰 Барабаны вращаются…");
  int[][] result=new int[3][5];Handler handler=new Handler(Looper.getMainLooper());
  for(int x=0;x<5;x++){final int col=x;for(int frame=0;frame<13+3*x;frame++){final int fr=frame;handler.postDelayed(()->{for(int y=0;y<3;y++)cells[y][col].setSymbol(isFree&&sticky[y][col]>0?sticky[y][col]:(col==0||col==4?rng.nextInt(9):rng.nextInt(symbols.length)));},frame*55L+col*140L);}
