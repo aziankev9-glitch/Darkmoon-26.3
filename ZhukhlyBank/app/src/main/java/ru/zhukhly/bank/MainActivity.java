@@ -1,6 +1,9 @@
 package ru.zhukhly.bank;
 import android.graphics.Paint;
 import android.graphics.Canvas;
+import android.graphics.Path;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.app.*;
 import android.os.*;
 import android.content.*;
