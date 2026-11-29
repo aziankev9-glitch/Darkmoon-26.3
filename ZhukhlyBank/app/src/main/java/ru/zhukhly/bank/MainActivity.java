@@ -581,9 +581,34 @@ com.google.zxing.integration.android.IntentResult r=com.google.zxing.integration
   public boolean charge(double amount){if(amount<=0||MainActivity.this.balance<amount)return false;MainActivity.this.balance-=amount;history.add(0,"⛏ Mine Rush · ставка −"+rub(amount));save();return true;}
   public void credit(double amount){if(amount<=0)return;MainActivity.this.balance+=amount;history.add(0,"🏆 Mine Rush · выигрыш +"+rub(amount));save();}
  }));
+ siteTile("🐟","Жухлая рыбалка · NEW","Подводная мини-игра · виртуальный баланс",0xff087f99,0xff10234e,"Играть",()->fishing());
  siteTile("🐶","Собачий домик","Игровой автомат · виртуальные ставки",0xff80502b,0xff492039,"Играть",()->slot());
  }
 
+
+ void fishing(){
+ body.removeAllViews();body.setTag("fishing");button("‹ Назад к сайтам",()->show("Сайты"));
+ LinearLayout sea=panel();GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xff087eab,0xff063b65,0xff071d39});bg.setCornerRadius(dp(22));sea.setBackground(bg);
+ TextView title=txt("ЖУХЛАЯ РЫБАЛКА",25,0xffffd779,true);title.setGravity(Gravity.CENTER);add(sea,title);
+ TextView funds=txt("Виртуальный баланс: "+rub(balance),16,0xffffffff,true);add(sea,funds);
+ FishScene water=new FishScene(this);sea.addView(water,new LinearLayout.LayoutParams(-1,dp(310)));
+ TextView status=txt("Подводная экспедиция",16,0xffbceeff,true);status.setGravity(Gravity.CENTER);add(sea,status);
+ TextView info=txt("Исследуй глубины и собирай коллекцию рыб. Без списания средств.",13,0xffbceeff,false);add(sea,info);
+ TextView go=txt("ПОГРУЗИТЬСЯ",20,0xffffffff,true);go.setGravity(Gravity.CENTER);pad(go,12,16,12,16);go.setBackground(shape(0xff087d96,18));add(sea,go);
+ Random random=new Random();go.setOnClickListener(v->{go.setEnabled(false);water.diving=true;water.invalidate();status.setText("Исследуем глубины…");go.postDelayed(()->{if(!go.isAttachedToWindow())return;water.diving=false;water.catchFish=random.nextInt(5);water.invalidate();String[] fish={"Окунь","Щука","Золотая рыбка","Сом","Радужная форель"};status.setText("Найдена рыба: "+fish[water.catchFish]);int count=getPreferences(0).getInt("fishCollection"+water.catchFish,0)+1;getPreferences(0).edit().putInt("fishCollection"+water.catchFish,count).apply();go.setEnabled(true);},1100);});
+ }
+ static class FishScene extends View {
+ android.graphics.Paint p=new android.graphics.Paint(3);boolean diving=false;int catchFish=-1;
+ FishScene(Context c){super(c);}
+ protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;float t=android.os.SystemClock.elapsedRealtime()/1000f;
+ p.setShader(new android.graphics.LinearGradient(0,0,0,h,new int[]{0xff159fc1,0xff075080,0xff061b39},null,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,0,w,h,p);p.setShader(null);
+ for(int i=0;i<18;i++){float x=(i*47)%w,y=h-((t*22+i*37)%h);p.setColor(0x5599eaff);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(x,y,3+i%7,p);}p.setStyle(android.graphics.Paint.Style.FILL);
+ for(int i=0;i<6;i++){float x=(t*(diving?90:24)+i*w/5)%(w+80)-40,y=h*(.2f+i*.12f);fish(c,x,y,20+i%3*7,i%2==0?0xffffbd42:0xff64d9ed);}
+ if(catchFish>=0&&!diving)fish(c,w/2,h/2,65,0xffffd45e);
+ if(isAttachedToWindow())postInvalidateDelayed(33);
+ }
+ void fish(android.graphics.Canvas c,float x,float y,float r,int color){p.setColor(color);android.graphics.Path tail=new android.graphics.Path();tail.moveTo(x-r*.6f,y);tail.lineTo(x-r*1.4f,y-r*.6f);tail.lineTo(x-r*1.4f,y+r*.6f);tail.close();c.drawPath(tail,p);p.setShader(new android.graphics.LinearGradient(x,y-r,x,y+r,new int[]{0xffffffff,color,0xff397c91},null,android.graphics.Shader.TileMode.CLAMP));c.drawOval(x-r,y-r*.55f,x+r,y+r*.55f,p);p.setShader(null);p.setColor(0xff142d40);c.drawCircle(x+r*.55f,y-r*.13f,r*.1f,p);}
+ }
  static class DogRoof extends View {
  final android.graphics.Paint p=new android.graphics.Paint(3);
  DogRoof(Context c){super(c);}
