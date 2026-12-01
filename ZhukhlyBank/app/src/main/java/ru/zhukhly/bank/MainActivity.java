@@ -770,26 +770,77 @@ void playSlotSound(int type){
   }catch(Exception ignored){}finally{if(track!=null){try{track.stop();}catch(Exception ignored){}track.release();}}
  },"DogSlotSound").start();
 }
- static class BoneView extends View {
-  android.graphics.Paint p=new android.graphics.Paint(3);long start=android.os.SystemClock.uptimeMillis();boolean playing=true;String title,amount;
-  BoneView(Context ctx,String t,String a){super(ctx);title=t;amount=a;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
-  void drawText(android.graphics.Canvas c,String t,float x,float y,int size,int color){p.setColor(color);p.setTypeface(android.graphics.Typeface.create("sans-serif-black",1));p.setTextSize(size);p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setStyle(android.graphics.Paint.Style.FILL);c.drawText(t,x,y,p);}
-  @Override protected void onDraw(android.graphics.Canvas canvas){super.onDraw(canvas);android.graphics.Canvas c=canvas;c.save();c.scale(getWidth()/360f,getHeight()/350f);float t=(android.os.SystemClock.uptimeMillis()-start)/1000f;
-   p.setShader(new android.graphics.LinearGradient(0,0,360,350,0xff6b2058,0xff180e36,android.graphics.Shader.TileMode.CLAMP));c.drawRect(0,0,360,350,p);p.setShader(null);
-   for(int i=0;i<46;i++){float x=(i*83%367)+(float)Math.sin(t*2+i)*13;float y=350-((i*71+t*(70+i%6*17))%430);c.save();c.translate(x,y);c.rotate(t*160+i*40);float radius=5+i%5;p.setColor(i%3==0?0xffffe35a:0xffffa52e);c.drawOval(-radius,-radius*1.2f,radius,radius*1.2f,p);p.setColor(0xffffefab);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1.3f);c.drawOval(-radius+2,-radius*1.2f+2,radius-2,radius*1.2f-2,p);p.setStyle(android.graphics.Paint.Style.FILL);c.restore();}
-   drawText(c,title,180,72,title.length()>17?23:29,0xffffd95d);drawText(c,"✦     ✨     ✦",180,110,25,0xffffe67a);
-   c.save();c.translate(180,190);float pulse=1+.04f*(float)Math.sin(t*4);c.scale(pulse,pulse);p.setShadowLayer(14,0,6,0xffe28b2c);p.setColor(0xffdfad67);c.drawRoundRect(-110,-48,110,48,24,24,p);for(int x:new int[]{-110,110})for(int y:new int[]{-34,34})c.drawCircle(x,y,28,p);p.clearShadowLayer();p.setColor(0xfffff0ce);c.drawRoundRect(-107,-44,107,44,24,24,p);for(int x:new int[]{-107,107})for(int y:new int[]{-32,32})c.drawCircle(x,y,25,p);drawText(c,amount,0,10,amount.length()>17?18:amount.length()>13?22:28,0xff9b311e);c.restore();c.restore();if(playing)postInvalidateDelayed(33);
+ static class MarqueeLightsDrawable extends android.graphics.drawable.Drawable {
+  final android.graphics.Paint paint=new android.graphics.Paint(3);
+  boolean queued=false;
+  final Runnable frame=()->{queued=false;invalidateSelf();};
+  void bulb(android.graphics.Canvas c,float x,float y,float r,float phase,long now){
+   float beat=.46f+.54f*(float)(.5+.5*Math.sin(now/135.0+phase));int core=android.graphics.Color.rgb(255,(int)(164+80*beat),(int)(38+28*beat));
+   paint.setStyle(android.graphics.Paint.Style.FILL);paint.setColor(core);paint.setShadowLayer(r*1.7f,0,0,0xffff9a25);c.drawCircle(x,y,r*1.55f,paint);paint.clearShadowLayer();paint.setColor(0xffffc74c);c.drawCircle(x,y,r,paint);paint.setColor(0xfffff5c2);c.drawCircle(x-r*.28f,y-r*.28f,r*.34f,paint);
   }
+  @Override public void draw(android.graphics.Canvas canvas){
+   android.graphics.Rect b=getBounds();float w=b.width(),h=b.height();if(w<8||h<8)return;canvas.save();canvas.translate(b.left,b.top);long now=android.os.SystemClock.uptimeMillis();float r=Math.max(4,Math.min(11,w/70f)),step=r*3.35f;
+   paint.setColor(0x55ffac37);paint.setStyle(android.graphics.Paint.Style.STROKE);paint.setStrokeWidth(r*.32f);paint.setShadowLayer(r*1.2f,0,0,0xffffa535);canvas.drawRoundRect(r*.55f,r*.55f,w-r*.55f,h-r*.55f,r*1.35f,r*1.35f,paint);paint.clearShadowLayer();paint.setStyle(android.graphics.Paint.Style.FILL);
+   int n=0;for(float x=r*1.3f;x<w-r;x+=step){bulb(canvas,x,r*1.2f,r*.72f,n++,now);bulb(canvas,x,h-r*1.2f,r*.72f,n++,now+55);}
+   for(float y=r*1.4f;y<h-r;y+=step){bulb(canvas,r*1.2f,y,r*.72f,n++,now+35);bulb(canvas,w-r*1.2f,y,r*.72f,n++,now+80);}
+   canvas.restore();if(!queued){queued=true;scheduleSelf(frame,now+55);}
+  }
+  @Override public void setAlpha(int alpha){paint.setAlpha(alpha);invalidateSelf();}
+  @Override public void setColorFilter(android.graphics.ColorFilter filter){paint.setColorFilter(filter);invalidateSelf();}
+  @Override public int getOpacity(){return android.graphics.PixelFormat.TRANSLUCENT;}
+ }
+ static class VictoryScreenView extends View {
+  final android.graphics.Paint p=new android.graphics.Paint(3);
+  final long started=android.os.SystemClock.uptimeMillis();
+  final String title;
+  String amount;
+  boolean running=true;
+  float awardProgress=1f;
+  VictoryScreenView(Context context,String title,String amount){super(context);this.title=title;this.amount=amount;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+  void text(android.graphics.Canvas c,String value,float x,float y,float size,int color,int shadow){
+   p.setShader(null);p.setStyle(android.graphics.Paint.Style.FILL);p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(size);p.setColor(color);if(shadow!=0)p.setShadowLayer(7,0,2,shadow);c.drawText(value,x,y,p);p.clearShadowLayer();
+  }
+  void roundBone(android.graphics.Canvas c,float scale,float t){
+   c.save();c.translate(180,245);c.rotate((float)Math.sin(t*1.5)*1.1f);c.scale(scale,scale);
+   p.setShader(new android.graphics.RadialGradient(0,0,155,new int[]{0x88fff1a3,0x33ffb43c,0x00ff8b23},null,android.graphics.Shader.TileMode.CLAMP));c.drawCircle(0,0,155,p);p.setShader(null);
+   p.setShadowLayer(22,0,7,0xffffae30);p.setShader(new android.graphics.LinearGradient(-125,-48,125,48,new int[]{0xffffe39b,0xffd98920,0xffa7531c},null,android.graphics.Shader.TileMode.CLAMP));
+   c.drawRoundRect(-128,-42,128,42,38,38,p);for(int x:new int[]{-112,112})for(int y:new int[]{-25,25})c.drawCircle(x,y,31,p);p.setShader(null);p.clearShadowLayer();
+   p.setColor(0xffffefb8);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(3.5f);c.drawRoundRect(-125,-39,125,39,35,35,p);for(int x:new int[]{-112,112})for(int y:new int[]{-25,25})c.drawCircle(x,y,28,p);p.setStyle(android.graphics.Paint.Style.FILL);
+   p.setShader(new android.graphics.LinearGradient(0,-29,0,34,new int[]{0xfffff8dd,0xffffe7ad,0xffffcb71},null,android.graphics.Shader.TileMode.CLAMP));c.drawRoundRect(-117,-32,117,32,29,29,p);for(int x:new int[]{-108,108})for(int y:new int[]{-21,21})c.drawCircle(x,y,23,p);p.setShader(null);
+   p.setColor(0x66ffffff);p.setStrokeWidth(2);p.setStyle(android.graphics.Paint.Style.STROKE);c.drawRoundRect(-107,-25,107,25,24,24,p);p.setStyle(android.graphics.Paint.Style.FILL);
+   p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(31);float sz=31;float width=p.measureText(amount);if(width>202)sz=Math.max(20,sz*202/width);text(c,amount,0,10,sz,0xff70271e,0x55ffbb3c);c.restore();
+  }
+  @Override protected void onDraw(android.graphics.Canvas canvas){
+   super.onDraw(canvas);if(getWidth()<=0||getHeight()<=0)return;android.graphics.Canvas c=canvas;c.save();c.scale(getWidth()/360f,getHeight()/430f);float t=(android.os.SystemClock.uptimeMillis()-started)/1000f;
+   p.setShader(new android.graphics.LinearGradient(0,0,360,430,new int[]{0xff80245f,0xff411548,0xff1a1033},null,android.graphics.Shader.TileMode.CLAMP));c.drawRoundRect(0,0,360,430,28,28,p);p.setShader(null);
+   p.setShader(new android.graphics.RadialGradient(180,215,280,new int[]{0x66ff9d41,0x22db47a2,0x00180b2a},null,android.graphics.Shader.TileMode.CLAMP));c.drawRoundRect(0,0,360,430,28,28,p);p.setShader(null);
+   p.setColor(0xffffcf69);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);c.drawRoundRect(5,5,355,425,24,24,p);p.setColor(0x88ffd889);p.setStrokeWidth(1);c.drawRoundRect(11,11,349,419,20,20,p);p.setStyle(android.graphics.Paint.Style.FILL);
+   // Continuous shower of glowing coins and twinkling star flares.
+   for(int i=0;i<48;i++){float x=(i*83%360)+(float)Math.sin(t*1.8+i*1.7)*11;float y=430-((i*67+t*(38+i%6*10))%470);float r=4+i%5;float shine=.55f+.45f*(float)Math.sin(t*4+i);c.save();c.translate(x,y);c.rotate(t*90+i*37);p.setColor(shine>.7f?0xffffe75c:0xffffb536);p.setShadowLayer(r*.8f,0,0,0xffffa52d);c.drawOval(-r,-r*1.2f,r,r*1.2f,p);p.clearShadowLayer();p.setColor(0xfffff1ae);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(1.3f);c.drawOval(-r+1.5f,-r*1.2f+1.5f,r-1.5f,r*1.2f-1.5f,p);p.setStyle(android.graphics.Paint.Style.FILL);c.restore();}
+   for(int i=0;i<9;i++){float x=30+(i*43%300),y=125+(i*47%165),q=.4f+.6f*(float)Math.abs(Math.sin(t*3+i));p.setColor(0xffffe890);p.setShadowLayer(7,0,0,0xffffba45);c.drawCircle(x,y,1.5f+q*2,p);p.clearShadowLayer();c.drawLine(x-4-q*2,y,x+4+q*2,y,p);c.drawLine(x,y-4-q*2,x,y+4+q*2,p);}
+   p.setColor(0x99ffce68);c.drawRoundRect(100,27,260,52,13,13,p);text(c,"ЖУХЛЫЙ БАНК",180,45,13,0xff57213a,0);
+   text(c,title,180,92,title.length()>18?25:30,0xffffe17b,0x99ff9b34);text(c,"БОНУСНЫЙ РАУНД ЗАВЕРШЁН",180,120,13,0xffffd6a0,0);
+   // Animated crown above the prize bone.
+   c.save();c.translate(180,157);float crown=1f+.045f*(float)Math.sin(t*3.6);c.scale(crown,crown);p.setShader(new android.graphics.LinearGradient(-39,-17,39,17,new int[]{0xfffff391,0xffffb632,0xffdd6923},null,android.graphics.Shader.TileMode.CLAMP));android.graphics.Path cp=new android.graphics.Path();cp.moveTo(-38,17);cp.lineTo(-34,-14);cp.lineTo(-15,1);cp.lineTo(0,-20);cp.lineTo(15,1);cp.lineTo(34,-14);cp.lineTo(38,17);cp.close();c.drawPath(cp,p);p.setShader(null);p.setColor(0xffffedaa);p.setStrokeWidth(2);p.setStyle(android.graphics.Paint.Style.STROKE);c.drawPath(cp,p);p.setStyle(android.graphics.Paint.Style.FILL);c.restore();
+   float pulse=1f+.018f*(float)Math.sin(t*3.1);roundBone(c,pulse,t);
+   text(c,"ЗАЧИСЛЯЕМ В ИГРОВОЙ БАЛАНС",180,337,12,0xffffdfa1,0);text(c,"Победа в виртуальной игре",180,402,12,0xffe6c6d9,0);
+   c.restore();if(running&&isAttachedToWindow())postInvalidateDelayed(32);
+  }
+  void stop(){running=false;invalidate();}
  }
  void showBoneWin(String title,double amount,String button){
-  Dialog dialog=new Dialog(this);final android.media.AudioTrack[] sound={null};
-  LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setBackground(shape(0xff201234,20));
-  BoneView art=new BoneView(this,title,rub(amount));layout.addView(art,new LinearLayout.LayoutParams(-1,dp(350)));
-  TextView claim=txt(button,18,0xffffffff,true);claim.setGravity(Gravity.CENTER);pad(claim,10,17,10,17);claim.setBackground(shape(RED,17));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.setMargins(dp(18),0,dp(18),dp(18));layout.addView(claim,lp);
-  dialog.setContentView(layout);dialog.setCancelable(false);claim.setOnClickListener(v->dialog.dismiss());
-  dialog.setOnDismissListener(d->{art.playing=false;if(sound[0]!=null){try{sound[0].stop();}catch(Exception ignored){}sound[0].release();sound[0]=null;}});
-  dialog.show();Window window=dialog.getWindow();if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setLayout(getResources().getDisplayMetrics().widthPixels-dp(24),-2);}
-  try{int rate=22050,count=rate*2;short[] pcm=new short[count];Random random=new Random(49);for(int i=0;i<count;i++){double t=i/(double)rate,v=0;for(int j=0;j<29;j++){double dt=t-j*.068;if(dt>=0&&dt<.23){double f=680+(j%9)*147;v+=.14*Math.exp(-dt*22)*(Math.sin(2*Math.PI*f*dt)+.4*Math.sin(2*Math.PI*f*2.32*dt)+.13*(random.nextDouble()*2-1));}}pcm[i]=(short)(Math.max(-1,Math.min(1,v))*17000);}int min=android.media.AudioTrack.getMinBufferSize(rate,android.media.AudioFormat.CHANNEL_OUT_MONO,android.media.AudioFormat.ENCODING_PCM_16BIT);android.media.AudioTrack track=new android.media.AudioTrack(android.media.AudioManager.STREAM_MUSIC,rate,android.media.AudioFormat.CHANNEL_OUT_MONO,android.media.AudioFormat.ENCODING_PCM_16BIT,Math.max(min,count*2),android.media.AudioTrack.MODE_STATIC);track.write(pcm,0,count);track.setLoopPoints(0,count,-1);sound[0]=track;track.play();}catch(Exception ignored){}
+  Dialog dialog=new Dialog(this);final android.animation.ValueAnimator[] awardCounter={null};final android.media.AudioTrack[] winSound={null};
+  LinearLayout layout=new LinearLayout(this);layout.setOrientation(1);layout.setBackground(shape(0xff25102f,26));layout.setClipToOutline(true);layout.setElevation(dp(18));
+  VictoryScreenView art=new VictoryScreenView(this,title,rub(amount));layout.addView(art,new LinearLayout.LayoutParams(-1,dp(430)));
+  TextView claim=txt(button,19,0xffffffff,true);claim.setGravity(Gravity.CENTER);pad(claim,10,17,10,17);GradientDrawable winButton=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xffff5b60,0xffec1538,0xffb7082b});winButton.setCornerRadius(dp(20));winButton.setStroke(dp(2),0xffffd26b);winButton.setGradientType(GradientDrawable.LINEAR_GRADIENT);claim.setBackground(winButton);claim.setElevation(dp(7));
+  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(66));lp.setMargins(dp(18),0,dp(18),dp(12));layout.addView(claim,lp);
+  TextView note=txt("Виртуальный выигрыш · без реальных платежей",11,0xffdcbfd3,false);note.setGravity(Gravity.CENTER);pad(note,0,0,0,dp(12));layout.addView(note);
+  dialog.setContentView(layout);dialog.setCancelable(false);claim.setOnClickListener(v->{art.stop();dialog.dismiss();});
+  dialog.setOnDismissListener(d->{art.stop();if(awardCounter[0]!=null)awardCounter[0].cancel();if(winSound[0]!=null){try{winSound[0].stop();}catch(Exception ignored){}try{winSound[0].release();}catch(Exception ignored){}winSound[0]=null;}});
+  dialog.show();Window window=dialog.getWindow();if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);window.setLayout(getResources().getDisplayMetrics().widthPixels-dp(24),-2);window.setDimAmount(.82f);}
+  layout.setAlpha(0f);layout.setScaleX(.88f);layout.setScaleY(.88f);layout.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(380).setInterpolator(new android.view.animation.OvershootInterpolator(.75f)).start();
+  awardCounter[0]=android.animation.ValueAnimator.ofFloat(0f,(float)amount);awardCounter[0].setDuration(1250);awardCounter[0].setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f));awardCounter[0].addUpdateListener(a->{art.amount=rub(((Number)a.getAnimatedValue()).doubleValue());art.invalidate();});awardCounter[0].start();
+  try{int rate=22050,count=rate*2;short[] pcm=new short[count];Random random=new Random(49);for(int i=0;i<count;i++){double t=i/(double)rate,v=0;for(int j=0;j<29;j++){double dt=t-j*.068;if(dt>=0&&dt<.23){double f=680+(j%9)*147;v+=.14*Math.exp(-dt*22)*(Math.sin(2*Math.PI*f*dt)+.4*Math.sin(2*Math.PI*f*2.32*dt)+.13*(random.nextDouble()*2-1));}}pcm[i]=(short)(Math.max(-1,Math.min(1,v))*17000);}int min=android.media.AudioTrack.getMinBufferSize(rate,android.media.AudioFormat.CHANNEL_OUT_MONO,android.media.AudioFormat.ENCODING_PCM_16BIT);android.media.AudioTrack track=new android.media.AudioTrack(android.media.AudioManager.STREAM_MUSIC,rate,android.media.AudioFormat.CHANNEL_OUT_MONO,android.media.AudioFormat.ENCODING_PCM_16BIT,Math.max(min,count*2),android.media.AudioTrack.MODE_STATIC);track.write(pcm,0,count);track.setLoopPoints(0,count,-1);winSound[0]=track;track.play();}catch(Exception ignored){}
  }
  void slot(){
  if(body==null||"dog_slot_open".equals(body.getTag()))return;
@@ -802,7 +853,7 @@ void playSlotSound(int type){
  header.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff744122,0xff281428}));
  line(header,"5 барабанов","3 ряда · бонусные будки и WILD");
  TextView funds=txt("Игровой баланс: "+rub(balance),17,0xffffd58a,true);add(header,funds);
- LinearLayout board=panel();GradientDrawable wood=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffe6aa45,0xff4a1025,0xff8d321b});wood.setCornerRadius(dp(18));wood.setStroke(dp(3),0xffffc65c);board.setBackground(wood);View roof=new DogRoof(this);board.addView(roof,new LinearLayout.LayoutParams(-1,dp(108)));LinearLayout reels=new LinearLayout(this);reels.setOrientation(0);board.addView(reels);
+ LinearLayout board=panel();GradientDrawable wood=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffe6aa45,0xff4a1025,0xff8d321b});wood.setCornerRadius(dp(18));wood.setStroke(dp(3),0xffffc65c);board.setBackground(wood);board.setForeground(new MarqueeLightsDrawable());View roof=new DogRoof(this);board.addView(roof,new LinearLayout.LayoutParams(-1,dp(108)));LinearLayout reels=new LinearLayout(this);reels.setOrientation(0);board.addView(reels);
  SlotSymbolView[][] cells=new SlotSymbolView[3][5];
  for(int x=0;x<5;x++){LinearLayout row=new LinearLayout(this);row.setOrientation(1);GradientDrawable rail=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xffe6a33f,0xff482414,0xff482414,0xffffd678});rail.setCornerRadius(dp(5));row.setBackground(rail);row.setPadding(dp(3),dp(3),dp(3),dp(3));reels.addView(row,new LinearLayout.LayoutParams(0,-2,1));for(int y=0;y<3;y++){
  SlotSymbolView cell=new SlotSymbolView(this);cell.setSymbol(0);
