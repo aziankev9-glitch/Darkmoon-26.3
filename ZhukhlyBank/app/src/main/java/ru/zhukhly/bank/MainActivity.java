@@ -770,7 +770,7 @@ void playSlotSound(int type){
   }catch(Exception ignored){}finally{if(track!=null){try{track.stop();}catch(Exception ignored){}track.release();}}
  },"DogSlotSound").start();
 }
- static static class MarqueeLightsDrawable extends android.graphics.drawable.Drawable {
+ static class MarqueeLightsDrawable extends android.graphics.drawable.Drawable {
   final android.graphics.Paint paint=new android.graphics.Paint(3);
   boolean queued=false;
   final Runnable frame=()->{queued=false;invalidateSelf();};
