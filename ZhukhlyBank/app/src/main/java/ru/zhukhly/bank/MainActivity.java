@@ -597,7 +597,7 @@ com.google.zxing.integration.android.IntentResult r=com.google.zxing.integration
   public void credit(double amount){if(amount<=0)return;MainActivity.this.balance+=amount;history.add(0,"🏆 Mine Rush · выигрыш +"+rub(amount));save();}
  }));
  siteTile("🐟","Жухлая рыбалка","Лови рыбу · повышай ранг · получай награды",0xff087f99,0xff10234e,"Играть",()->fishing());
- siteTile("🐶","Собачий домик","Игровой автомат · виртуальные ставки",0xff80502b,0xff492039,"Играть",()->slot());
+ siteTile("🐶","Собачий двор · ОБНОВЛЕНО","Игровой автомат · виртуальные ставки",0xff981b32,0xff310b19,"Играть",()->slot());
  }
 
 
@@ -808,16 +808,16 @@ class FishingHeader extends View {
  body.removeAllViews();
  if(body.getParent() instanceof ScrollView)((ScrollView)body.getParent()).scrollTo(0,0);
  button("‹ Назад к сайтам",()->show("Сайты"));
- heading("🐾 СОБАЧИЙ ДВОР · 20 ЛИНИЙ");
+ TextView dogTitle=txt("СОБАЧИЙ ДВОР",30,0xffffd477,true);dogTitle.setGravity(Gravity.CENTER);dogTitle.setShadowLayer(dp(7),0,0,0xffff9a25);add(body,dogTitle);android.view.animation.ScaleAnimation dogPulse=new android.view.animation.ScaleAnimation(0.96f,1.04f,0.96f,1.04f,1,0.5f,1,0.5f);dogPulse.setDuration(950);dogPulse.setRepeatMode(2);dogPulse.setRepeatCount(-1);dogTitle.startAnimation(dogPulse);
  LinearLayout header=panel();
  header.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff744122,0xff281428}));
  line(header,"🐾 Собачий двор","5 барабанов · 3 ряда · бонусные будки и WILD");
  TextView funds=txt("Игровой баланс: "+rub(balance),17,0xffffd58a,true);add(header,funds);
- LinearLayout board=panel();GradientDrawable wood=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffa65a24,0xff45200e,0xff9b5427});wood.setCornerRadius(dp(18));wood.setStroke(dp(3),0xffffc65c);board.setBackground(wood);View roof=new DogRoof(this);board.addView(roof,new LinearLayout.LayoutParams(-1,dp(108)));LinearLayout reels=new LinearLayout(this);reels.setOrientation(0);board.addView(reels);
+ LinearLayout board=panel();GradientDrawable wood=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffe6aa45,0xff4a1025,0xff8d321b});wood.setCornerRadius(dp(18));wood.setStroke(dp(3),0xffffc65c);board.setBackground(wood);View roof=new DogRoof(this);board.addView(roof,new LinearLayout.LayoutParams(-1,dp(108)));LinearLayout reels=new LinearLayout(this);reels.setOrientation(0);board.addView(reels);
  SlotSymbolView[][] cells=new SlotSymbolView[3][5];
  for(int x=0;x<5;x++){LinearLayout row=new LinearLayout(this);row.setOrientation(1);GradientDrawable rail=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xffe6a33f,0xff482414,0xff482414,0xffffd678});rail.setCornerRadius(dp(5));row.setBackground(rail);row.setPadding(dp(3),dp(3),dp(3),dp(3));reels.addView(row,new LinearLayout.LayoutParams(0,-2,1));for(int y=0;y<3;y++){
  SlotSymbolView cell=new SlotSymbolView(this);cell.setSymbol(0);
- GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffffd179,0xff71236e});
+ GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff44136b,0xff210a38,0xff791c82});
  bg.setCornerRadius(dp(12));bg.setStroke(dp(2),0xffffcf78);cell.setBackground(bg);cell.setElevation(dp(3));
  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(78));lp.setMargins(dp(1),dp(2),dp(1),dp(2));row.addView(cell,lp);cells[y][x]=cell;
  }}
@@ -837,7 +837,7 @@ class FishingHeader extends View {
  minus.setOnClickListener(v->{int value;try{value=Integer.parseInt(stake.getText().toString());}catch(Exception e){value=1000;}int ix=0;while(ix<stakeValues.length&&stakeValues[ix]<value)ix++;stake.setText(String.valueOf(stakeValues[Math.max(0,Math.min(ix,stakeValues.length-1)-1)]));getPreferences(0).edit().putInt("dogStake",Integer.parseInt(stake.getText().toString())).apply();});
  plus.setOnClickListener(v->{int value;try{value=Integer.parseInt(stake.getText().toString());}catch(Exception e){value=1000;}int ix=0;while(ix<stakeValues.length&&stakeValues[ix]<=value)ix++;stake.setText(String.valueOf(stakeValues[Math.min(ix,stakeValues.length-1)]));getPreferences(0).edit().putInt("dogStake",Integer.parseInt(stake.getText().toString())).apply();});
 
- TextView spin=txt("▶  КРУТИТЬ",21,0xffffffff,true);spin.setGravity(Gravity.CENTER);pad(spin,12,18,12,18);spin.setBackground(shape(RED,20));add(body,spin);
+ TextView spin=txt("▶  КРУТИТЬ",21,0xffffffff,true);spin.setGravity(Gravity.CENTER);pad(spin,12,18,12,18);GradientDrawable dogSpin=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xffff5260,0xffc5092d,0xff780c24});dogSpin.setCornerRadius(dp(24));dogSpin.setStroke(dp(3),0xffffc45a);spin.setBackground(dogSpin);add(body,spin);
  TextView rules=txt("Игровая симуляция: 20 линий, символы WILD, множители и бонусные вращения. Собственная таблица выплат, не оригинальная математика Pragmatic Play.",11,MUTED,false);pad(rules,0,16,0,0);add(body,rules);
  final int[] free={getPreferences(0).getInt("dogFree",0)};final double[] bonusBet={Double.longBitsToDouble(getPreferences(0).getLong("dogBonusBet",Double.doubleToLongBits(1000)))};final boolean[] running={false};final Random rng=new Random();final int[][] sticky=new int[3][5];final boolean[] bonusActive={false};final double[] bonusTotal={0};
  TextView buy=txt("🎁  КУПИТЬ БОНУС · ставка × 100",16,0xffffdf8a,true);
