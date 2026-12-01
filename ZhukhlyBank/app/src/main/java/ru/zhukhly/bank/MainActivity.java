@@ -17,11 +17,11 @@ import android.text.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
- android.media.MediaPlayer promoPlayer,fishingPlayer;
+ android.media.MediaPlayer promoPlayer,fishingPlayer,doghousePlayer;
  void stopPromoMusic(){if(promoPlayer!=null){try{promoPlayer.stop();}catch(Exception ignored){}promoPlayer.release();promoPlayer=null;}}
  void playPromoMusic(){stopPromoMusic();try{int bundled=getResources().getIdentifier("promo_music","raw",getPackageName());if(bundled!=0){promoPlayer=android.media.MediaPlayer.create(this,bundled);if(promoPlayer!=null){promoPlayer.setLooping(true);promoPlayer.start();return;}}String uri=getPreferences(0).getString("promo_music_uri","");if(uri.isEmpty())return;promoPlayer=new android.media.MediaPlayer();promoPlayer.setDataSource(this,android.net.Uri.parse(uri));promoPlayer.setLooping(true);promoPlayer.prepare();promoPlayer.start();}catch(Exception e){stopPromoMusic();}}
- @Override protected void onStop(){super.onStop();closeDocCamera();stopPromoVideo();stopPromoMusic();stopFishingMusic();}
- @Override protected void onDestroy(){stopPromoMusic();stopFishingMusic();super.onDestroy();}
+ @Override protected void onStop(){super.onStop();closeDocCamera();stopPromoVideo();stopPromoMusic();stopFishingMusic();stopDoghouseMusic();}
+ @Override protected void onDestroy(){stopPromoMusic();stopFishingMusic();stopDoghouseMusic();super.onDestroy();}
 
  int BG=0xff080e16, PANEL=0xff111d2b, RED=0xffee1838, WHITE=0xfff4f7fa, MUTED=0xff96a7b8; boolean light=false; int themeMode=0;
  LinearLayout root,body,nav; double balance=125000.00; String owner="Мурзин Эдуард Сергеевич",nick="Жухлый_Эдик"; ArrayList<String> history=new ArrayList<>(); long lastCase=0; int cashback=0; double salaryBalance=5000,creditDebt=0,creditAvailable=0,creditPrincipal=0; long lastSalaryDay=-1,creditDue=0,lastPenaltyDay=0; int extraCards=0; double[] extraBalances=new double[5]; double previousBalance=Double.NaN; boolean notificationSeen=false; boolean premium=false;int cardStyle=0,loginStreak=0,logoTaps=0;long lastDaily=0,lastSavingsDay=0;double savings=0;String cardLabel="Жухлый";
@@ -70,7 +70,7 @@ public class MainActivity extends Activity {
  void chooseTheme(){new AlertDialog.Builder(this).setTitle("Оформление Жухлого Банка").setSingleChoiceItems(new String[]{"🌙 Тёмная","☀️ Светлая","❤️ Красная"},themeMode,(dialog,choice)->{themeMode=choice;light=themeMode==1;getPreferences(0).edit().putInt("themeMode",themeMode).putBoolean("light",light).apply();applyTheme();dialog.dismiss();show("Главная");}).setNegativeButton("Отмена",null).show();}
  void save(){android.content.SharedPreferences.Editor extraEdit=getPreferences(0).edit().putInt("extraCards",extraCards);for(int i=0;i<extraCards;i++)extraEdit.putLong("extraBalance"+i,Double.doubleToLongBits(extraBalances[i]));extraEdit.apply();getPreferences(0).edit().putBoolean("premium",premium).putInt("cardStyle",cardStyle).putString("cardLabel",cardLabel).putLong("lastDaily",lastDaily).putInt("loginStreak",loginStreak).putLong("savingsBits",Double.doubleToLongBits(savings)).putLong("lastSavingsDay",lastSavingsDay).putLong("balanceBits",Double.doubleToLongBits(balance)).putString("owner",owner).putString("nick",nick).putString("history",String.join("\n",history)).putLong("lastCase",lastCase).putInt("cashback",cashback).putLong("salaryBits",Double.doubleToLongBits(salaryBalance)).putLong("debtBits",Double.doubleToLongBits(creditDebt)).putLong("creditAvailableBits",Double.doubleToLongBits(creditAvailable)).putLong("creditPrincipalBits",Double.doubleToLongBits(creditPrincipal)).putLong("salaryDay",lastSalaryDay).putLong("creditDue",creditDue).putLong("penaltyDay",lastPenaltyDay).apply();}
  String rub(double n){return String.format(new Locale("ru","RU"),"%,.2f ₽",n);}
- void show(String page){settleSavings();if(salaryTicker!=null)salaryHandler.removeCallbacks(salaryTicker);paySalaryIfDue();if(root!=null){root.animate().alpha(0.85f).setDuration(90).start();}root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(BG);setContentView(root);root.setAlpha(0.88f);root.animate().alpha(1f).setDuration(240).start();
+ void show(String page){stopDoghouseMusic();settleSavings();if(salaryTicker!=null)salaryHandler.removeCallbacks(salaryTicker);paySalaryIfDue();if(root!=null){root.animate().alpha(0.85f).setDuration(90).start();}root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(BG);setContentView(root);root.setAlpha(0.88f);root.animate().alpha(1f).setDuration(240).start();
  LinearLayout logoRow=new LinearLayout(this);logoRow.setGravity(Gravity.CENTER);pad(logoRow,0,22,0,3);add(root,logoRow);android.widget.FrameLayout logo=createDoorLogo(52);logoRow.addView(logo);logo.setOnClickListener(v->{if(++logoTaps>=5){logoTaps=0;show("Секрет");}});
  TextView subtitle=txt(page.equals("Главная")?"Жухлый Банк":page,17,WHITE,true);subtitle.setGravity(Gravity.CENTER);pad(subtitle,0,0,0,6);add(root,subtitle);
  ScrollView scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));body=new LinearLayout(this);body.setOrientation(1);pad(body,18,12,18,20);scroll.addView(body);body.setAlpha(0f);body.setTranslationY(dp(14));body.animate().alpha(1f).translationY(0).setDuration(330).start();
@@ -576,15 +576,16 @@ com.google.zxing.integration.android.IntentResult r=com.google.zxing.integration
  void scanEdit(int idx){new AlertDialog.Builder(this).setTitle("Редактор страницы").setItems(new String[]{"Улучшить контраст","Чёрно-белый","Настроить 4 угла","Повернуть 90°","Переместить выше","Удалить","Распознать текст (OCR)","Создать текстовую страницу"},(d,w)->{if(w==6){scanOcr(idx);return;}if(w==7){scanTextEditor(idx,"");return;}android.graphics.Bitmap b=scanPages.get(idx);if(w==0||w==1){android.graphics.Bitmap out=android.graphics.Bitmap.createBitmap(b.getWidth(),b.getHeight(),android.graphics.Bitmap.Config.ARGB_8888);android.graphics.Canvas c=new android.graphics.Canvas(out);android.graphics.Paint p=new android.graphics.Paint(3);android.graphics.ColorMatrix m=new android.graphics.ColorMatrix();if(w==1)m.setSaturation(0);else m.set(new float[]{1.25f,0,0,0,-25,0,1.25f,0,0,-25,0,0,1.25f,0,-25,0,0,0,1,0});p.setColorFilter(new android.graphics.ColorMatrixColorFilter(m));c.drawBitmap(b,0,0,p);scanPages.set(idx,out);}else if(w==2){CropEditor.show(this,b,out->{scanPages.set(idx,out);scanPro();});return;}else if(w==3){android.graphics.Matrix m=new android.graphics.Matrix();m.postRotate(90);scanPages.set(idx,android.graphics.Bitmap.createBitmap(b,0,0,b.getWidth(),b.getHeight(),m,true));}else if(w==4&&idx>0)java.util.Collections.swap(scanPages,idx,idx-1);else if(w==5)scanPages.remove(idx);scanPro();}).show();}
  void scanResult(int req,int result,Intent data){if(result!=RESULT_OK)return;try{if(req==8801){if(scanCapture==null){String saved=getPreferences(0).getString("scanCapture","");if(!saved.isEmpty())scanCapture=android.net.Uri.parse(saved);}if(scanCapture!=null)scanLoad(scanCapture);}if(req==8802&&data!=null){if(data.getClipData()!=null){for(int j=0;j<data.getClipData().getItemCount();j++)scanLoad(data.getClipData().getItemAt(j).getUri());}else if(data.getData()!=null)scanLoad(data.getData());}if(req==8803&&data!=null&&data.getData()!=null){android.graphics.pdf.PdfDocument pdf=new android.graphics.pdf.PdfDocument();try{for(int j=0;j<scanPages.size();j++){android.graphics.Bitmap b=scanPages.get(j);android.graphics.pdf.PdfDocument.Page page=pdf.startPage(new android.graphics.pdf.PdfDocument.PageInfo.Builder(595,842,j+1).create());float k=Math.min(575f/b.getWidth(),822f/b.getHeight());float w=b.getWidth()*k,h=b.getHeight()*k;page.getCanvas().drawBitmap(b,null,new android.graphics.RectF((595-w)/2,(842-h)/2,(595+w)/2,(842+h)/2),new android.graphics.Paint(3));pdf.finishPage(page);}try(java.io.OutputStream out=getContentResolver().openOutputStream(data.getData())){pdf.writeTo(out);}Toast.makeText(this,"PDF сохранён",1).show();}finally{pdf.close();}}scanPro();}catch(Exception e){Toast.makeText(this,"Ошибка обработки документа",1).show();}}
  ImageView fishingIconView(){ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.fishing_game_icon);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);GradientDrawable frame=shape(0xff0b3154,18);frame.setStroke(dp(2),0xffffcf67);icon.setBackground(frame);icon.setClipToOutline(true);icon.setElevation(dp(4));return icon;}
+ ImageView doghouseIconView(){ImageView icon=new ImageView(this);icon.setImageResource(R.drawable.doghouse_game_icon);icon.setScaleType(ImageView.ScaleType.CENTER_CROP);GradientDrawable frame=shape(0xff351326,18);frame.setStroke(dp(2),0xffffd16d);icon.setBackground(frame);icon.setClipToOutline(true);icon.setElevation(dp(5));return icon;}
  LinearLayout siteTile(String icon,String title,String subtitle,int c1,int c2,String action,Runnable run){
- boolean fishingTile=title.contains("Жухлая рыбалка");
- LinearLayout tile=panel();int[] tileColors=fishingTile?new int[]{0xff08a9be,0xff176ca7,0xff17285c}:new int[]{c1,c2};
- GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,tileColors);bg.setCornerRadius(dp(24));bg.setStroke(dp(fishingTile?2:1),fishingTile?0xff73edff:0x44ffffff);tile.setBackground(bg);tile.setElevation(dp(fishingTile?8:2));pad(tile,18,18,18,18);
- LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);View symbol=title.equals("Жухлый продавец")?new SellerGame.Art(this):fishingTile?fishingIconView():new ServiceArt(this,title);row.addView(symbol,new LinearLayout.LayoutParams(dp(72),dp(72)));
+ boolean fishingTile=title.contains("Жухлая рыбалка"),doghouseTile=title.contains("Собачий домик");
+ LinearLayout tile=panel();int[] tileColors=fishingTile?new int[]{0xff08a9be,0xff176ca7,0xff17285c}:doghouseTile?new int[]{0xffb87531,0xff711d3e,0xff241022}:new int[]{c1,c2};
+ GradientDrawable bg=new GradientDrawable(GradientDrawable.Orientation.TL_BR,tileColors);bg.setCornerRadius(dp(24));bg.setStroke(dp(fishingTile||doghouseTile?2:1),fishingTile?0xff73edff:doghouseTile?0xffffcb68:0x44ffffff);tile.setBackground(bg);tile.setElevation(dp(fishingTile||doghouseTile?8:2));pad(tile,18,18,18,18);
+ LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);View symbol=title.equals("Жухлый продавец")?new SellerGame.Art(this):fishingTile?fishingIconView():doghouseTile?doghouseIconView():new ServiceArt(this,title);row.addView(symbol,new LinearLayout.LayoutParams(dp(72),dp(72)));
  LinearLayout labels=new LinearLayout(this);labels.setOrientation(1);pad(labels,14,0,0,0);row.addView(labels,new LinearLayout.LayoutParams(0,-2,1));
- if(fishingTile){LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);TextView name=txt(title,20,0xffffffff,true);heading.addView(name,new LinearLayout.LayoutParams(0,-2,1));TextView badge=txt("НОВИНКА",10,0xff173450,true);badge.setGravity(Gravity.CENTER);badge.setPadding(dp(8),dp(5),dp(8),dp(5));GradientDrawable badgeBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xffffe47e,0xffffae3c});badgeBg.setCornerRadius(dp(14));badgeBg.setStroke(dp(1),0xfffff1b1);badge.setBackground(badgeBg);heading.addView(badge);labels.addView(heading);}else labels.addView(txt(title,21,0xffffffff,true));
+ if(fishingTile||doghouseTile){LinearLayout heading=new LinearLayout(this);heading.setGravity(Gravity.CENTER_VERTICAL);TextView name=txt(title,fishingTile?20:19,0xffffffff,true);heading.addView(name,new LinearLayout.LayoutParams(0,-2,1));TextView badge=txt(doghouseTile?"ОБНОВЛЕНО":"НОВИНКА",10,doghouseTile?0xff542033:0xff173450,true);badge.setGravity(Gravity.CENTER);badge.setPadding(dp(8),dp(5),dp(8),dp(5));GradientDrawable badgeBg=new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,new int[]{0xffffe47e,0xffffae3c});badgeBg.setCornerRadius(dp(14));badgeBg.setStroke(dp(1),0xfffff1b1);badge.setBackground(badgeBg);heading.addView(badge);labels.addView(heading);}else labels.addView(txt(title,21,0xffffffff,true));
  labels.addView(txt(subtitle,13,0xffe0f7ff,false));add(tile,row);
- TextView launch=txt(fishingTile?"ЗАПУСТИТЬ РЫБАЛКУ  ›":action+"  ›",15,0xffffffff,true);launch.setGravity(Gravity.CENTER);pad(launch,12,14,12,14);int launchTop=fishingTile?0xff16bdd0:title.equals("Жухлый сканер")?0xff348e8a:title.equals("MINE RUSH")?0xff6553a4:0xffa16a42;GradientDrawable launchBg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{launchTop,c2});launchBg.setCornerRadius(dp(15));launchBg.setStroke(dp(fishingTile?2:1),fishingTile?0xff8cf4ff:0x55ffffff);launch.setBackground(launchBg);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(16);tile.addView(launch,lp);launch.setOnClickListener(v->run.run());return tile;
+ TextView launch=txt(fishingTile?"ЗАПУСТИТЬ РЫБАЛКУ  ›":doghouseTile?"ИГРАТЬ  ›":action+"  ›",15,0xffffffff,true);launch.setGravity(Gravity.CENTER);pad(launch,12,14,12,14);int launchTop=fishingTile?0xff16bdd0:doghouseTile?0xffd69a48:title.equals("Жухлый сканер")?0xff348e8a:title.equals("MINE RUSH")?0xff6553a4:0xffa16a42;GradientDrawable launchBg=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{launchTop,c2});launchBg.setCornerRadius(dp(15));launchBg.setStroke(dp(fishingTile||doghouseTile?2:1),fishingTile?0xff8cf4ff:doghouseTile?0xffffd57d:0x55ffffff);launch.setBackground(launchBg);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.topMargin=dp(16);tile.addView(launch,lp);launch.setOnClickListener(v->run.run());return tile;
  }
  void openCamScanner(){String pkg="com.intsig.camscanner";Intent launch=getPackageManager().getLaunchIntentForPackage(pkg);if(launch!=null){try{startActivity(launch);return;}catch(Exception ignored){}}new AlertDialog.Builder(this).setTitle("CamScanner").setMessage("Установите CamScanner из Google Play. Документы обрабатываются в отдельном приложении, банк их не получает.").setNegativeButton("Отмена",null).setPositiveButton("Скачать",(d,w)->{try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("market://details?id="+pkg)));}catch(Exception e){try{startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://play.google.com/store/apps/details?id="+pkg)));}catch(Exception ignored){Toast.makeText(this,"Не удалось открыть магазин",0).show();}}}).show();}
  void sites(){
@@ -597,7 +598,7 @@ com.google.zxing.integration.android.IntentResult r=com.google.zxing.integration
   public void credit(double amount){if(amount<=0)return;MainActivity.this.balance+=amount;history.add(0,"🏆 Mine Rush · выигрыш +"+rub(amount));save();}
  }));
  siteTile("🐟","Жухлая рыбалка","Лови рыбу · повышай ранг · получай награды",0xff087f99,0xff10234e,"Играть",()->fishing());
- siteTile("🐶","Собачий двор · ОБНОВЛЕНО","Игровой автомат · виртуальные ставки",0xff981b32,0xff310b19,"Играть",()->slot());
+ siteTile("","Собачий домик","Игровой автомат · виртуальные ставки",0xff8a4c26,0xff43162e,"Играть",()->slot());
  }
 
 
@@ -652,6 +653,8 @@ void showFishingWin(LinearLayout parent,double amount,boolean bigWin){
  int fishingFishValue(java.util.Random rng){int r=rng.nextInt(10000);return r<1800?2:r<3200?3:r<4500?5:r<5800?10:r<6800?20:r<7600?50:r<8300?100:r<8900?250:r<9400?500:r<9700?1000:r<9870?2000:r<9950?5000:10000;}
  void startFishingMusic(){stopFishingMusic();try{fishingPlayer=android.media.MediaPlayer.create(this,R.raw.fishing_music);if(fishingPlayer!=null){fishingPlayer.setLooping(true);fishingPlayer.setVolume(.62f,.62f);fishingPlayer.start();}}catch(Exception ignored){stopFishingMusic();}}
  void stopFishingMusic(){if(fishingPlayer!=null){try{if(fishingPlayer.isPlaying())fishingPlayer.stop();}catch(Exception ignored){}try{fishingPlayer.release();}catch(Exception ignored){}fishingPlayer=null;}}
+ void startDoghouseMusic(){stopDoghouseMusic();try{doghousePlayer=android.media.MediaPlayer.create(this,R.raw.doghouse_music);if(doghousePlayer!=null){doghousePlayer.setLooping(true);doghousePlayer.setVolume(.48f,.48f);doghousePlayer.start();}}catch(Exception ignored){stopDoghouseMusic();}}
+ void stopDoghouseMusic(){if(doghousePlayer!=null){try{if(doghousePlayer.isPlaying())doghousePlayer.stop();}catch(Exception ignored){}try{doghousePlayer.release();}catch(Exception ignored){}doghousePlayer=null;}}
  void fishing(){
  android.app.Dialog d=new android.app.Dialog(this,android.R.style.Theme_Material_NoActionBar_Fullscreen);d.setOnDismissListener(dialog->stopFishingMusic());
  LinearLayout root=new LinearLayout(this);root.setOrientation(1);root.setPadding(dp(6),dp(5),dp(6),dp(5));root.setBackgroundResource(R.drawable.fishing_underwater_bg);d.setContentView(root);
@@ -693,54 +696,40 @@ class FishingHeader extends View {
 }
  static class DogRoof extends View {
  final android.graphics.Paint p=new android.graphics.Paint(3);
- DogRoof(Context c){super(c);}
- protected void onDraw(android.graphics.Canvas c){super.onDraw(c);c.save();c.scale(getWidth()/340f,getHeight()/110f);android.graphics.Path roof=new android.graphics.Path();roof.moveTo(3,92);roof.quadTo(170,-65,337,92);roof.close();p.setShader(new android.graphics.LinearGradient(0,0,0,100,new int[]{0xffffa74b,0xffa43b17,0xff542411},null,android.graphics.Shader.TileMode.CLAMP));c.drawPath(roof,p);p.setShader(null);p.setColor(0xffffc75a);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(5);c.drawPath(roof,p);p.setStyle(android.graphics.Paint.Style.FILL);for(int i=0;i<3;i++){float x=110+i*60,y=i==1?24:37;p.setColor(0xff64351d);c.drawOval(x-24,y-15,x-8,y+23,p);c.drawOval(x+8,y-15,x+24,y+23,p);p.setColor(i==1?0xffb77a42:0xffe6b779);c.drawOval(x-17,y-17,x+17,y+20,p);p.setColor(0xffffffff);c.drawCircle(x-7,y-3,6,p);c.drawCircle(x+7,y-3,6,p);p.setColor(0xff241a18);c.drawCircle(x-6,y-2,3,p);c.drawCircle(x+6,y-2,3,p);c.drawOval(x-7,y+5,x+7,y+12,p);p.setColor(0xffef8190);c.drawOval(x-4,y+13,x+4,y+20,p);}p.setColor(0xff653018);c.drawRoundRect(26,65,314,105,13,13,p);p.setColor(0xffffc75a);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);c.drawRoundRect(26,65,314,105,13,13,p);p.setStyle(android.graphics.Paint.Style.FILL);p.setTypeface(android.graphics.Typeface.create("sans-serif-black",1));p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(25);c.drawText("СОБАЧИЙ ДВОР",170,93,p);c.restore();}
+ final android.graphics.Bitmap atlas;
+ DogRoof(Context c){super(c);atlas=SlotSymbolView.loadDogAtlas(c);}
+ protected void onDraw(android.graphics.Canvas c){super.onDraw(c);c.save();c.scale(getWidth()/340f,getHeight()/110f);
+  float t=android.os.SystemClock.elapsedRealtime()/1000f;
+  android.graphics.Path roof=new android.graphics.Path();roof.moveTo(3,92);roof.quadTo(170,-65,337,92);roof.close();
+  p.setShader(new android.graphics.LinearGradient(0,0,0,100,new int[]{0xffffd36d,0xffb75024,0xff542414},null,android.graphics.Shader.TileMode.CLAMP));c.drawPath(roof,p);p.setShader(null);
+  p.setColor(0xffffd16a);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(5);c.drawPath(roof,p);p.setStyle(android.graphics.Paint.Style.FILL);
+  if(atlas!=null){int cw=atlas.getWidth()/3,ch=atlas.getHeight()/2;int[] ids={1,2,4};for(int i=0;i<3;i++){float x=92+i*78,y=i==1?23:34;android.graphics.Rect src=new android.graphics.Rect((ids[i]%3)*cw,(ids[i]/3)*ch,(ids[i]%3+1)*cw,(ids[i]/3+1)*ch);android.graphics.RectF dst=new android.graphics.RectF(x-24,y-22,x+24,y+22);p.setFilterBitmap(true);c.drawBitmap(atlas,src,dst,p);}}
+  p.setColor(0xff531e24);c.drawRoundRect(23,64,317,106,14,14,p);p.setColor(0xffffcf6d);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);c.drawRoundRect(23,64,317,106,14,14,p);p.setStyle(android.graphics.Paint.Style.FILL);
+  float pulse=(float)(.5+.5*Math.sin(t*3.8));p.setTypeface(android.graphics.Typeface.create("sans-serif-condensed",android.graphics.Typeface.BOLD));p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(24+2*pulse);p.setColor(android.graphics.Color.rgb(255,(int)(184+52*pulse),78));p.setShadowLayer(5+4*pulse,0,1,0xffffa438);c.drawText("СОБАЧИЙ ДВОР",170,94,p);p.clearShadowLayer();c.restore();
+  if(isAttachedToWindow())postInvalidateDelayed(80);
  }
- static class SlotSymbolView extends View {
-  int symbol=0; android.graphics.Paint p=new android.graphics.Paint(3); android.graphics.Canvas c; float w,h;
-  SlotSymbolView(Context ctx){super(ctx);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
-  void setSymbol(int id){symbol=id;invalidate();}
-  void fill(int color){p.setColor(color);p.setStyle(android.graphics.Paint.Style.FILL);p.clearShadowLayer();}
-  void oval(float x,float y,float rx,float ry,int color){fill(color);c.drawOval(x-rx,y-ry,x+rx,y+ry,p);}
-  void circle(float x,float y,float r,int color){fill(color);c.drawCircle(x,y,r,p);}
-  void rect(float x,float y,float ww,float hh,int color,float radius){fill(color);c.drawRoundRect(x,y,x+ww,y+hh,radius,radius,p);}
-  void poly(int color,float...xy){fill(color);android.graphics.Path path=new android.graphics.Path();path.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)path.lineTo(xy[i],xy[i+1]);path.close();c.drawPath(path,p);}
-  void text(String t,float x,float y,float size,int color){fill(color);p.setTypeface(android.graphics.Typeface.create("sans-serif-black",1));p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(size);p.setShadowLayer(2,1,2,0xff572032);c.drawText(t,x,y,p);p.clearShadowLayer();}
-  @Override protected void onDraw(android.graphics.Canvas canvas){super.onDraw(canvas);c=canvas;w=getWidth();h=getHeight();c.save();c.scale(w/100f,h/112f);
-   rect(1,1,98,110,0xff4b175e,7);rect(4,4,92,104,0xff76267c,5);
-   if(symbol==9||symbol==10||symbol==11){
-    int mult=symbol==10?2:symbol==11?3:0;
-    poly(0xffffd66b,6,46,50,5,94,46,89,96,11,96);poly(0xffaa4426,11,45,50,12,89,45,85,92,15,92);
-    poly(0xffffb76d,16,46,50,18,84,46,80,88,20,88);
-    rect(27,47,46,44,0xff6a2c72,15);rect(32,51,36,36,0xff78c6dc,14);
-    if(mult>0){text(mult+"X",50,83,35,0xffffe522);}else{text("BONUS",50,83,17,0xffffeb56);}
-    for(int i=0;i<5;i++)circle(15+i*17,38,2,0xffffef9c);
-   }else if(symbol>=5&&symbol<=8){
-    int[] cs={0xffec3d4b,0xffffd445,0xffde48f0,0xff40c6ee};
-    text(new String[]{"A","K","Q","J"}[symbol-5],50,82,71,cs[symbol-5]);
-   }else{
-    int fur=symbol==0?0xffdcb988:symbol==1?0xffc57d4a:symbol==2?0xffe8d4a3:symbol==3?0xfff3ebdf:0xff5d3430;
-    int dark=symbol==4?0xff241d1b:0xff855032;
-    // Distinct breeds instead of the same face with recolored fur.
-    oval(50,94,33,15,dark);
-    if(symbol==0){oval(50,64,35,34,0xffe1c08c);oval(18,55,13,24,0xff774a37);oval(82,55,13,24,0xff774a37);oval(50,80,23,21,0xff664238);oval(50,87,17,11,0xffe3bda3);}
-    if(symbol==1){oval(50,64,27,34,0xffc2814d);oval(18,65,12,34,0xff8b4a2c);oval(82,65,12,34,0xff8b4a2c);oval(50,82,18,20,0xffe3b184);}
-    if(symbol==2){oval(50,63,34,35,0xfff1d19a);oval(16,61,16,28,0xffb67b46);oval(84,61,16,28,0xffb67b46);oval(50,84,22,20,0xffffe4bb);}
-    if(symbol==3){for(int i=0;i<8;i++){double angle=i*Math.PI/4;circle(50+(float)Math.cos(angle)*26,64+(float)Math.sin(angle)*26,13,0xffe8e5e0);}oval(50,65,29,31,0xfff6f3ee);oval(19,63,13,25,0xffe5c3d0);oval(81,63,13,25,0xffe5c3d0);oval(50,84,19,17,0xffffffff);}
-    if(symbol==4){oval(50,64,35,34,0xff282428);oval(18,55,13,24,0xff171517);oval(82,55,13,24,0xff171517);oval(35,54,12,9,0xffb77743);oval(65,54,12,9,0xffb77743);oval(50,82,21,19,0xffbc855c);}
-    oval(36,67,10,12,0xfffefaf3);oval(64,67,10,12,0xfffefaf3);
-    circle(38,68,5,0xff21191c);circle(62,68,5,0xff21191c);circle(40,66,2,0xffffffff);circle(64,66,2,0xffffffff);
-    oval(50,83,10,7,0xff272023);oval(50,92,9,5,0xff5a2932);oval(50,97,5,7,0xffff7e9a);
-    if(symbol==0){oval(40,78,3,2,0xff4a302c);oval(60,78,3,2,0xff4a302c);}
-    if(symbol==2)text("✦",50,27,17,0xffffdf73);
-    if(symbol==3)text("♥",50,27,17,0xffff67b9);
-    if(symbol==4){poly(0xffffffff,40,91,45,91,43,97);poly(0xffffffff,55,91,60,91,57,97);}
-   }
-   c.restore();
-  }
+}
+static class SlotSymbolView extends View {
+ static volatile boolean pulseSymbols=true;
+ static android.graphics.Bitmap atlasBitmap;
+ int symbol=0;android.graphics.Paint p=new android.graphics.Paint(3);android.graphics.Canvas c;float w,h;
+ final android.graphics.Rect src=new android.graphics.Rect();final android.graphics.RectF dst=new android.graphics.RectF();
+ final android.graphics.Bitmap atlas;
+ SlotSymbolView(Context ctx){super(ctx);setLayerType(View.LAYER_TYPE_SOFTWARE,null);atlas=loadDogAtlas(ctx);p.setFilterBitmap(true);p.setDither(true);}
+ static android.graphics.Bitmap loadDogAtlas(Context ctx){if(atlasBitmap==null||atlasBitmap.isRecycled())atlasBitmap=android.graphics.BitmapFactory.decodeResource(ctx.getResources(),R.drawable.dog_symbol_atlas);return atlasBitmap;}
+ void setSymbol(int id){symbol=id;invalidate();}
+ void text(String t,float x,float y,float size,int color){p.setTypeface(android.graphics.Typeface.create("sans-serif-black",1));p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTextSize(size);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeJoin(android.graphics.Paint.Join.ROUND);p.setStrokeWidth(Math.max(2,size*.065f));p.setColor(0xff45132f);c.drawText(t,x,y+2,p);p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(color);p.setShadowLayer(5,0,1,0xffffb947);c.drawText(t,x,y,p);p.clearShadowLayer();}
+ void drawAtlas(int index,float left,float top,float right,float bottom){if(atlas==null)return;int cw=atlas.getWidth()/3,ch=atlas.getHeight()/2;int col=index%3,row=index/3;src.set(col*cw,row*ch,(col+1)*cw,(row+1)*ch);dst.set(left,top,right,bottom);c.drawBitmap(atlas,src,dst,p);}
+ @Override protected void onDraw(android.graphics.Canvas canvas){super.onDraw(canvas);c=canvas;w=getWidth();h=getHeight();if(w<=0||h<=0)return;c.save();c.scale(w/100f,h/112f);
+  float pulse=pulseSymbols?1f+.018f*(float)Math.sin(android.os.SystemClock.elapsedRealtime()/280.0+symbol*.7):1f;c.save();c.scale(pulse,pulse,50,56);
+  if(symbol>=0&&symbol<=4){int atlasIndex=symbol==0?1:symbol==1?2:symbol==2?3:symbol==3?4:0;drawAtlas(atlasIndex,2,2,98,110);}
+  else if(symbol==9||symbol==10||symbol==11){drawAtlas(5,2,2,98,110);if(symbol==9)text("БОНУС",50,77,14,0xffffef9b);else text(symbol==10?"×2":"×3",50,79,30,0xffffe832);}
+  else if(symbol>=5&&symbol<=8){rectBg();int[] cs={0xfff16877,0xffffdf69,0xffee8de9,0xff85eaff};text(new String[]{"A","K","Q","J"}[symbol-5],50,82,69,cs[symbol-5]);}
+  c.restore();c.restore();if(pulseSymbols&&isAttachedToWindow())postInvalidateDelayed(100);
  }
-
- void playSlotSound(int type){
+ void rectBg(){p.setShader(new android.graphics.LinearGradient(0,0,100,112,new int[]{0xff751e57,0xff291128},null,android.graphics.Shader.TileMode.CLAMP));c.drawRoundRect(1,1,99,111,8,8,p);p.setShader(null);p.setColor(0xffffd274);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(2);c.drawRoundRect(3,3,97,109,7,7,p);p.setStyle(android.graphics.Paint.Style.FILL);}
+}
+void playSlotSound(int type){
  new Thread(()->{
   android.media.AudioTrack track=null;
   try{
@@ -804,14 +793,14 @@ class FishingHeader extends View {
  }
  void slot(){
  if(body==null||"dog_slot_open".equals(body.getTag()))return;
- body.setTag("dog_slot_open");
+ startDoghouseMusic();body.setTag("dog_slot_open");
  body.removeAllViews();
  if(body.getParent() instanceof ScrollView)((ScrollView)body.getParent()).scrollTo(0,0);
  button("‹ Назад к сайтам",()->show("Сайты"));
- TextView dogTitle=txt("СОБАЧИЙ ДВОР",30,0xffffd477,true);dogTitle.setGravity(Gravity.CENTER);dogTitle.setShadowLayer(dp(7),0,0,0xffff9a25);add(body,dogTitle);android.view.animation.ScaleAnimation dogPulse=new android.view.animation.ScaleAnimation(0.96f,1.04f,0.96f,1.04f,1,0.5f,1,0.5f);dogPulse.setDuration(950);dogPulse.setRepeatMode(2);dogPulse.setRepeatCount(-1);dogTitle.startAnimation(dogPulse);
+ 
  LinearLayout header=panel();
  header.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xff744122,0xff281428}));
- line(header,"🐾 Собачий двор","5 барабанов · 3 ряда · бонусные будки и WILD");
+ line(header,"5 барабанов","3 ряда · бонусные будки и WILD");
  TextView funds=txt("Игровой баланс: "+rub(balance),17,0xffffd58a,true);add(header,funds);
  LinearLayout board=panel();GradientDrawable wood=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{0xffe6aa45,0xff4a1025,0xff8d321b});wood.setCornerRadius(dp(18));wood.setStroke(dp(3),0xffffc65c);board.setBackground(wood);View roof=new DogRoof(this);board.addView(roof,new LinearLayout.LayoutParams(-1,dp(108)));LinearLayout reels=new LinearLayout(this);reels.setOrientation(0);board.addView(reels);
  SlotSymbolView[][] cells=new SlotSymbolView[3][5];
@@ -821,8 +810,8 @@ class FishingHeader extends View {
  bg.setCornerRadius(dp(12));bg.setStroke(dp(2),0xffffcf78);cell.setBackground(bg);cell.setElevation(dp(3));
  LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,dp(78));lp.setMargins(dp(1),dp(2),dp(1),dp(2));row.addView(cell,lp);cells[y][x]=cell;
  }}
- TextView status=txt("🐕 Совпадения слева направо · 3–5 символов",14,0xffffd58a,true);status.setGravity(Gravity.CENTER);add(body,status);
- TextView bonus=txt("🏠 Три лапы на барабанах 1, 3, 5 запускают бонус",12,MUTED,false);bonus.setGravity(Gravity.CENTER);add(body,bonus);
+ TextView status=txt("Совпадения слева направо · 3–5 символов",14,0xffffd58a,true);status.setGravity(Gravity.CENTER);add(body,status);
+ TextView bonus=txt("Три будки на барабанах 1, 3, 5 запускают бонус",12,MUTED,false);bonus.setGravity(Gravity.CENTER);add(body,bonus);
  EditText stake=field("Ставка · до 100 000 000 ₽",8194);
  final int[] stakeValues={1000,5000,10000,100000,150000,250000,500000,1000000,5000000,10000000,50000000,100000000};
  stake.setText(String.valueOf(getPreferences(0).getInt("dogStake",1000)));
@@ -855,12 +844,12 @@ class FishingHeader extends View {
  });purchase.setContentView(offer);if(purchase.getWindow()!=null){purchase.getWindow().setBackgroundDrawableResource(android.R.color.transparent);purchase.getWindow().setLayout(-1,-2);}purchase.show();if(purchase.getWindow()!=null)purchase.getWindow().setLayout((int)(getResources().getDisplayMetrics().widthPixels*.94),-2);
  }catch(Exception e){Toast.makeText(this,"Введите ставку от 1 000 до 5 000 000 ₽",Toast.LENGTH_SHORT).show();}});
  if(free[0]>0){bonusActive[0]=true;bonus.setText("🎁 Бесплатных вращений: "+free[0]);spin.setText("🎁 БЕСПЛАТНО · "+free[0]);spin.postDelayed(()->{if(!running[0]&&spin.isAttachedToWindow())spin.performClick();},1000);}
- final String[] symbols={"МОПС","ТАКСА","КОСТЬ","ОШЕЙНИК","РОТВЕЙЛЕР","A","K","Q","J","БУДКА","WILD\n2×","WILD\n3×"};
+ final String[] symbols={"МОПС","ТАКСА","ЙОРК","ШПИЦ","РОТВЕЙЛЕР","A","K","Q","J","БУДКА","WILD\n2×","WILD\n3×"};
  final int[][] lines={{1,1,1,1,1},{0,0,0,0,0},{2,2,2,2,2},{0,1,2,1,0},{2,1,0,1,2},{0,0,1,2,2},{2,2,1,0,0},{1,0,0,0,1},{1,2,2,2,1},{0,1,1,1,0},{2,1,1,1,2},{1,0,1,2,1},{1,2,1,0,1},{0,1,0,1,0},{2,1,2,1,2},{0,2,0,2,0},{2,0,2,0,2},{0,1,2,2,2},{2,1,0,0,0},{1,1,0,1,1}};
  spin.setOnClickListener(v->{if(running[0])return;try{
  double bet=Double.parseDouble(stake.getText().toString().replace(',','.'));
  if(!Double.isFinite(bet)||bet<1000||bet>100000000||(free[0]==0&&bet>balance))throw new Exception();
- boolean isFree=free[0]>0;if(isFree){free[0]--;bonusActive[0]=true;}else{bonusActive[0]=false;for(int[] rr:sticky)Arrays.fill(rr,0);balance-=bet;}final double wager=isFree?bonusBet[0]:bet;getPreferences(0).edit().putInt("dogFree",free[0]).apply();save();running[0]=true;spin.setEnabled(false);status.setText(isFree?"🎁 Бесплатное вращение":"🎰 Барабаны вращаются…");
+ boolean isFree=free[0]>0;if(isFree){free[0]--;bonusActive[0]=true;}else{bonusActive[0]=false;for(int[] rr:sticky)Arrays.fill(rr,0);balance-=bet;}final double wager=isFree?bonusBet[0]:bet;getPreferences(0).edit().putInt("dogFree",free[0]).apply();save();running[0]=true;SlotSymbolView.pulseSymbols=false;spin.setEnabled(false);status.setText(isFree?"🎁 Бесплатное вращение":"🎰 Барабаны вращаются…");
  int[][] result=new int[3][5];Handler handler=new Handler(Looper.getMainLooper());
  for(int x=0;x<5;x++){final int col=x;for(int frame=0;frame<13+3*x;frame++){final int fr=frame;handler.postDelayed(()->{for(int y=0;y<3;y++){SlotSymbolView reelCell=cells[y][col];if(isFree&&sticky[y][col]>0){reelCell.setSymbol(sticky[y][col]);}else{reelCell.animate().cancel();reelCell.setTranslationY(-dp(34));reelCell.setSymbol(col==0||col==4?rng.nextInt(9):rng.nextInt(symbols.length));reelCell.animate().translationY(0).setDuration(48).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();}}},frame*55L+col*140L);}
  handler.postDelayed(()->{for(int y=0;y<3;y++){int k=rng.nextInt(100);int id=isFree&&sticky[y][col]>0?sticky[y][col]:isFree?(col>=1&&col<=3&&k<5?(k<3?10:11):rng.nextInt(9)):(col==0||col==4?(k<2?9:rng.nextInt(9)):(k<3?10:k<5?11:k<6&&col==2?9:rng.nextInt(9)));if(isFree&&col>=1&&col<=3&&(id==10||id==11))sticky[y][col]=id;result[y][col]=id;SlotSymbolView landed=cells[y][col];landed.animate().cancel();landed.setSymbol(id);landed.setTranslationY(-dp(26));landed.setAlpha(.62f);landed.setScaleX(.86f);landed.setScaleY(.86f);landed.animate().translationY(0).alpha(1f).scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new android.view.animation.OvershootInterpolator(.7f)).start();}},(13+3*x)*55L+col*140L+30);}
@@ -869,12 +858,12 @@ class FishingHeader extends View {
  if(count>=3&&target>=0&&target!=9){double pay=(count==3?2:count==4?6:16)*(target<4?3:target==4?5:1);won+=(wager/20.0)*pay*(mult==0?1:mult);}}
  int houses=0;for(int x:new int[]{0,2,4})for(int y=0;y<3;y++)if(result[y][x]==9){houses++;break;}if(!isFree&&houses==3){bonusBet[0]=wager;bonusTotal[0]=0;free[0]=9+rng.nextInt(19);bonusActive[0]=true;for(int[] rr:sticky)Arrays.fill(rr,0);won+=wager*5;getPreferences(0).edit().putLong("dogBonusBet",Double.doubleToLongBits(bonusBet[0])).apply();bonus.setText("🎁 Бонус! Бесплатных вращений: "+free[0]);}getPreferences(0).edit().putInt("dogFree",free[0]).apply();
  if(isFree)bonusTotal[0]+=won;
- if(isFree){int stuck=0;for(int[] rr:sticky)for(int id:rr)if(id>0)stuck++;bonus.setText("🏠 Закреплено будок: "+stuck+" · осталось вращений: "+free[0]);}won=Math.round(won*100)/100.0;balance+=won;history.add(0,"Собачий двор · "+(isFree?"бонус":"ставка "+rub(bet))+" · выигрыш "+rub(won));save();funds.setText("Игровой баланс: "+rub(balance));status.setText(won>0?"🏆 ВЫИГРЫШ "+rub(won):"Без выигрыша · следующий спин");if(won>=wager*15){status.setText("✦ МЕГАВЫИГРЫШ ✦ "+rub(won));status.setTextSize(21);status.setTextColor(0xffffdf75);status.setScaleX(.7f);status.setScaleY(.7f);status.animate().scaleX(1f).scaleY(1f).setDuration(650).setInterpolator(new android.view.animation.OvershootInterpolator()).start();}else{status.setTextSize(14);status.setTextColor(0xffffd58a);}spin.setText(free[0]>0?"🎁 БЕСПЛАТНО · "+free[0]:"▶  КРУТИТЬ");spin.setEnabled(true);running[0]=false;
+ if(isFree){int stuck=0;for(int[] rr:sticky)for(int id:rr)if(id>0)stuck++;bonus.setText("🏠 Закреплено будок: "+stuck+" · осталось вращений: "+free[0]);}won=Math.round(won*100)/100.0;balance+=won;history.add(0,"Собачий двор · "+(isFree?"бонус":"ставка "+rub(bet))+" · выигрыш "+rub(won));save();funds.setText("Игровой баланс: "+rub(balance));status.setText(won>0?"🏆 ВЫИГРЫШ "+rub(won):"Без выигрыша · следующий спин");if(won>=wager*15){status.setText("✦ МЕГАВЫИГРЫШ ✦ "+rub(won));status.setTextSize(21);status.setTextColor(0xffffdf75);status.setScaleX(.7f);status.setScaleY(.7f);status.animate().scaleX(1f).scaleY(1f).setDuration(650).setInterpolator(new android.view.animation.OvershootInterpolator()).start();}else{status.setTextSize(14);status.setTextColor(0xffffd58a);}spin.setText(free[0]>0?"🎁 БЕСПЛАТНО · "+free[0]:"▶  КРУТИТЬ");spin.setEnabled(true);running[0]=false;SlotSymbolView.pulseSymbols=true;
  if(won>0){int bestDog=-1;for(int y=0;y<3;y++)for(int x=0;x<5;x++)if(result[y][x]>=0&&result[y][x]<=4)bestDog=Math.max(bestDog,result[y][x]);if(bestDog>=0){for(int y=0;y<3;y++)for(int x=0;x<5;x++)if(result[y][x]==bestDog){SlotSymbolView dog=cells[y][x];dog.animate().scaleX(1.16f).scaleY(1.16f).setDuration(220).withEndAction(()->dog.animate().scaleX(1f).scaleY(1f).setDuration(250).start()).start();}}playSlotSound(bestDog>=0?1:2);}
  if(won>=wager*15&&!isFree){showBoneWin(won>=wager*50?"СУПЕРВЫИГРЫШ!":"МЕГАВЫИГРЫШ!",won,"ЗАБРАТЬ ВЫИГРЫШ");}
  if(isFree&&free[0]==0){bonusActive[0]=false;for(int[] rr:sticky)Arrays.fill(rr,0);bonus.setText("🏆 Бонусный раунд завершён · "+rub(bonusTotal[0]));final double total=bonusTotal[0];handler.postDelayed(()->{if(!spin.isAttachedToWindow())return;showBoneWin("ИТОГ БОНУСА!",total,"ЗАБРАТЬ ВЫИГРЫШ");},650);}if(free[0]>0)handler.postDelayed(()->{if(!running[0]&&spin.isAttachedToWindow())spin.performClick();},won>=wager*15?3600:1000);
  },2200);
- }catch(Exception e){Toast.makeText(this,"Проверь ставку и баланс",Toast.LENGTH_SHORT).show();}});
+ }catch(Exception e){running[0]=false;SlotSymbolView.pulseSymbols=true;Toast.makeText(this,"Проверь ставку и баланс",Toast.LENGTH_SHORT).show();}});
  }
 
  void homeCards(){
