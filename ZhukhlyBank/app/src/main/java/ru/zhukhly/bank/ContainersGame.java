@@ -5,6 +5,10 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.MediaPlayer;
+import android.speech.tts.TextToSpeech;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -41,6 +45,7 @@ public final class ContainersGame {
     private static final int GOLD = 0xffffd77b;
     private static final int CYAN = 0xff77e8f3;
     private static final Random RNG = new Random();
+    private static MediaPlayer openingPlayer;
 
     public interface Wallet {
         double balance();
@@ -130,7 +135,26 @@ public final class ContainersGame {
         TextView subtitle=text(a,"КРЫША · НОЧНОЙ АУКЦИОН · КАМЕРА 01",10,WHITE,true);subtitle.setGravity(Gravity.CENTER);subtitle.setLetterSpacing(.10f);FrameLayout.LayoutParams slp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);slp.topMargin=dp(a,58);frame.addView(subtitle,slp);
         LinearLayout selection=new LinearLayout(a);selection.setOrientation(LinearLayout.HORIZONTAL);selection.setGravity(Gravity.CENTER);FrameLayout.LayoutParams selp=new FrameLayout.LayoutParams(-1,dp(a,122),Gravity.TOP);selp.topMargin=dp(a,240);frame.addView(selection,selp);
         final long[] bet={Math.max(MIN_BET,Math.min(MAX_BET,requestedBet))};final int[] selected={-1};final FrameLayout[] boxes=new FrameLayout[8];
-        for(int i=0;i<8;i++){final int ix=i;FrameLayout hotspot=new FrameLayout(a);hotspot.setBackground(bg(a,new int[]{0x00000000,0x00000000},0));TextView tag=text(a,String.format(Locale.US,"%02d",i+1),11,WHITE,true);tag.setGravity(Gravity.CENTER);tag.setBackground(bg(a,new int[]{0xcc102239,0xcc24143a},0xff71eaff));FrameLayout.LayoutParams taglp=new FrameLayout.LayoutParams(dp(a,26),dp(a,26),Gravity.TOP|Gravity.CENTER_HORIZONTAL);taglp.topMargin=dp(a,4);hotspot.addView(tag,taglp);selection.addView(hotspot,new LinearLayout.LayoutParams(0,-1,1));boxes[i]=hotspot;hotspot.setOnClickListener(v->{selected[0]=ix;for(int z=0;z<8;z++){TextView chip=(TextView)boxes[z].getChildAt(0);chip.setTextColor(z==ix?0xff071018:WHITE);chip.setBackground(bg(a,z==ix?new int[]{0xffffe480,0xffffa83d}:new int[]{0xcc102239,0xcc24143a},z==ix?0xffffe480:0xff71eaff));boxes[z].setBackground(bg(a,z==ix?new int[]{0x55ffe480,0x33ff9b37}:new int[]{0x00000000,0x00000000},z==ix?0xffffdc71:0));});}
+        for(int i=0;i<8;i++){
+            final int ix=i;
+            FrameLayout hotspot=new FrameLayout(a);
+            hotspot.setBackground(bg(a,new int[]{0x00000000,0x00000000},0));
+            TextView tag=text(a,String.format(Locale.US,"%02d",i+1),11,WHITE,true);
+            tag.setGravity(Gravity.CENTER);
+            tag.setBackground(bg(a,new int[]{0xcc102239,0xcc24143a},0xff71eaff));
+            FrameLayout.LayoutParams taglp=new FrameLayout.LayoutParams(dp(a,26),dp(a,26),Gravity.TOP|Gravity.CENTER_HORIZONTAL);
+            taglp.topMargin=dp(a,4);hotspot.addView(tag,taglp);
+            selection.addView(hotspot,new LinearLayout.LayoutParams(0,-1,1));boxes[i]=hotspot;
+            hotspot.setOnClickListener(v->{
+                selected[0]=ix;
+                for(int z=0;z<8;z++){
+                    TextView chip=(TextView)boxes[z].getChildAt(0);
+                    chip.setTextColor(z==ix?0xff071018:WHITE);
+                    chip.setBackground(bg(a,z==ix?new int[]{0xffffe480,0xffffa83d}:new int[]{0xcc102239,0xcc24143a},z==ix?0xffffe480:0xff71eaff));
+                    boxes[z].setBackground(bg(a,z==ix?new int[]{0x55ffe480,0x33ff9b37}:new int[]{0x00000000,0x00000000},z==ix?0xffffdc71:0));
+                }
+            });
+        }
         LinearLayout bottom=col(a);pad(a,bottom,17,14,17,18);bottom.setBackground(bg(a,new int[]{0xee07111b,0xf20b101d,0xf122122c},0xff7c4c9f));FrameLayout.LayoutParams btp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);frame.addView(bottom,btp);
         LinearLayout hud=panel(a,new int[]{0xe2183c54,0xe2231b37},0xff5ed5e4);TextView balance=text(a,balanceText(wallet),15,WHITE,true);addLine(hud,balance,0);TextView market=text(a,"Оценка приза зависит от модели, года и состояния · демо-рынок",10,MUTED,false);addLine(hud,market,4);addLine(bottom,hud,0);
         final Item[] prizes=new Item[8];for(int i=0;i<8;i++)prizes[i]=draw(a);
@@ -151,6 +175,7 @@ public final class ContainersGame {
         protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();for(int i=0;i<x.length;i++){y[i]+=speed[i];x[i]+=(float)Math.sin((y[i]+i)*5)*.0004f;if(y[i]>1.03f){y[i]=-.03f;x[i]=r.nextFloat();}c.drawCircle(x[i]*w,y[i]*h,dp(getContext(),i%4==0?2:1),p);}postInvalidateDelayed(42);}
     }
     private static void showReveal(Activity a,Wallet wallet,Dialog dialog,FrameLayout frame,Item prize,long bet,int selectedBox){
+        playOpeningSound(a);
         frame.removeAllViews();ImageView stage=stageImage(a);frame.addView(stage,new FrameLayout.LayoutParams(-1,-1));frame.addView(new BrandingView(a),new FrameLayout.LayoutParams(-1,-1));frame.addView(new SnowView(a),new FrameLayout.LayoutParams(-1,-1));stage.setScaleX(1.02f);stage.setScaleY(1.02f);stage.animate().scaleX(1.13f).scaleY(1.13f).setDuration(1500).setInterpolator(new AccelerateDecelerateInterpolator()).start();
         View vignette=new View(a);vignette.setBackgroundColor(0x72030911);frame.addView(vignette,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout top=col(a);TextView badge=text(a,"КАМЕРА 01  ·  КОНТЕЙНЕР №"+String.format(Locale.US,"%02d",selectedBox+1),13,CYAN,true);badge.setGravity(Gravity.CENTER);badge.setShadowLayer(dp(a,8),0,0,0xff38dafa);addLine(top,badge,0);TextView revealTitle=text(a,"ОТКРЫТИЕ НАЧИНАЕТСЯ",20,GOLD,true);revealTitle.setGravity(Gravity.CENTER);revealTitle.setShadowLayer(dp(a,9),0,0,0xffff8c2c);addLine(top,revealTitle,7);FrameLayout.LayoutParams topLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);topLp.topMargin=dp(a,28);frame.addView(top,topLp);
@@ -171,7 +196,11 @@ public final class ContainersGame {
         TextView next=action(a,"СЛЕДУЮЩЕЕ ОТКРЫТИЕ  ·  "+rub(Math.min(MAX_BET,bet+BET_STEP)),new int[]{0xff8a1b47,0xff411b44},0xffd184dc,()->{});next.setAlpha(0f);addLine(bottom,next,8);TextView close=text(a,"Закрыть",12,MUTED,false);close.setGravity(Gravity.CENTER);close.setAlpha(0f);addLine(bottom,close,4);
         left.setTranslationX(0);right.setTranslationX(0);left.animate().translationX(-dp(a,170)).setStartDelay(520).setDuration(700).setInterpolator(new AccelerateDecelerateInterpolator()).start();right.animate().translationX(dp(a,170)).setStartDelay(520).setDuration(700).setInterpolator(new AccelerateDecelerateInterpolator()).start();lock.animate().alpha(0f).setStartDelay(450).setDuration(220).start();beams.animate().alpha(1f).setStartDelay(600).setDuration(500).start();car.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0).setStartDelay(900).setDuration(1100).setInterpolator(new AccelerateDecelerateInterpolator()).start();name.animate().alpha(1f).setStartDelay(1500).setDuration(400).start();classLabel.animate().alpha(1f).setStartDelay(1620).setDuration(400).start();profit.animate().alpha(1f).setStartDelay(1730).setDuration(400).start();details.animate().alpha(1f).setStartDelay(1830).setDuration(400).start();history.animate().alpha(1f).setStartDelay(1900).setDuration(400).start();actions.animate().alpha(1f).setStartDelay(1980).setDuration(400).start();next.animate().alpha(1f).setStartDelay(2050).setDuration(400).start();close.animate().alpha(1f).setStartDelay(2100).setDuration(400).start();
         final boolean[] resolved={false};sell.setOnClickListener(v->{if(resolved[0])return;resolved[0]=true;wallet.credit(prize.price);Toast.makeText(a,"Продано банку за "+rub(prize.price),Toast.LENGTH_LONG).show();sell.setText("ПРОДАНО");sell.setEnabled(false);keep.setEnabled(false);});keep.setOnClickListener(v->{if(resolved[0])return;resolved[0]=true;saveItem(a,prize);Toast.makeText(a,"Сохранено в гараже профиля",Toast.LENGTH_LONG).show();keep.setText("В ГАРАЖЕ");sell.setEnabled(false);keep.setEnabled(false);});next.setOnClickListener(v->{if(!resolved[0]){new AlertDialog.Builder(a).setTitle("Реши судьбу приза").setMessage("Сначала продай машину банку или сохрани её в гараже.").setPositiveButton("Понятно",null).show();return;}long saved=a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",Math.min(MAX_BET,bet+BET_STEP));renderLobby(a,wallet,dialog,frame,Math.min(MAX_BET,Math.max(MIN_BET,saved)));});close.setOnClickListener(v->dialog.dismiss());
+        String announcement="Выпал приз: "+prize.name+", "+prize.year+" год, пробег "+String.format(Locale.US,"%,d",prize.mileage)+" километров. История: куплен в городе "+prize.city+", "+prize.boughtFrom+". "+prize.route+". Банк предлагает продать за "+rub(prize.price)+".";
+        new Handler(Looper.getMainLooper()).postDelayed(()->{revealTitle.setText("ВЫПАЛ ПРИЗ");revealTitle.setTextColor(0xffffdf7b);announcePrize(a,announcement);},2200);
     }
+    private static void playOpeningSound(Activity a){try{if(openingPlayer!=null){openingPlayer.release();openingPlayer=null;}openingPlayer=MediaPlayer.create(a,R.raw.container_open);if(openingPlayer!=null){MediaPlayer current=openingPlayer;current.setOnCompletionListener(mp->{mp.release();if(openingPlayer==mp)openingPlayer=null;});current.start();}}catch(Exception ignored){if(openingPlayer!=null){try{openingPlayer.release();}catch(Exception ignored2){}openingPlayer=null;}}}
+    private static void announcePrize(Activity a,String message){try{a.getWindow().getDecorView().announceForAccessibility(message);final TextToSpeech[] voice=new TextToSpeech[1];voice[0]=new TextToSpeech(a,status->{if(status==TextToSpeech.SUCCESS){int lang=voice[0].setLanguage(new Locale("ru","RU"));if(lang!=TextToSpeech.LANG_MISSING_DATA&&lang!=TextToSpeech.LANG_NOT_SUPPORTED)voice[0].speak(message,TextToSpeech.QUEUE_FLUSH,null);}});new Handler(Looper.getMainLooper()).postDelayed(()->{if(voice[0]!=null){voice[0].stop();voice[0].shutdown();}},18000);}catch(Exception ignored){}}
     private static final class BeamView extends View{private final android.graphics.Paint p=new android.graphics.Paint(3);BeamView(Context c){super(c);}protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();android.graphics.Path a=new android.graphics.Path();a.moveTo(w*.22f,h*.05f);a.lineTo(w*.0f,h);a.lineTo(w*.55f,h);a.close();p.setShader(new android.graphics.LinearGradient(w*.25f,0,w*.35f,h,new int[]{0x99fff2ae,0x22fff2ae,0x00fff2ae},null,android.graphics.Shader.TileMode.CLAMP));c.drawPath(a,p);android.graphics.Path b=new android.graphics.Path();b.moveTo(w*.78f,h*.05f);b.lineTo(w*.45f,h);b.lineTo(w,h);b.close();p.setShader(new android.graphics.LinearGradient(w*.75f,0,w*.65f,h,new int[]{0x99fff2ae,0x22fff2ae,0x00fff2ae},null,android.graphics.Shader.TileMode.CLAMP));c.drawPath(b,p);p.setShader(null);}}
     private static JSONArray readInventory(Context c){try{return new JSONArray(c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getString(INVENTORY_KEY,"[]"));}catch(Exception e){return new JSONArray();}}
     private static void writeInventory(Context c,JSONArray a){c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(INVENTORY_KEY,a.toString()).apply();}
