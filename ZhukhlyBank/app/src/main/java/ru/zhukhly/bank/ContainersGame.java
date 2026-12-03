@@ -1,0 +1,186 @@
+package ru.zhukhly.bank;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.animation.AccelerateDecelerateInterpolator;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Random;
+import java.util.UUID;
+
+/** Demo container-opening game. All bets, prices and vehicles are virtual. */
+public final class ContainersGame {
+    private static final long MIN_BET = 900_000L;
+    private static final long MAX_BET = 100_000_000L;
+    private static final long BET_STEP = 100_000L;
+    private static final String PREFS = "zhukhly_containers";
+    private static final String INVENTORY_KEY = "garage_items";
+    private static final int BG = 0xff070b12;
+    private static final int PANEL = 0xff111c2a;
+    private static final int WHITE = 0xfff5f7fb;
+    private static final int MUTED = 0xffa4b2c2;
+    private static final int GOLD = 0xffffd77b;
+    private static final int CYAN = 0xff77e8f3;
+    private static final Random RNG = new Random();
+
+    public interface Wallet {
+        double balance();
+        boolean charge(double amount);
+        void credit(double amount);
+    }
+
+    private static final class Model {
+        final String id, name, asset, tier;
+        final long price;
+        final int yearMin, yearMax, kmMin, kmMax;
+        final boolean scooter, farEast;
+        Model(String id,String name,String asset,long price,String tier,int yearMin,int yearMax,int kmMin,int kmMax,boolean scooter,boolean farEast){
+            this.id=id;this.name=name;this.asset=asset;this.price=price;this.tier=tier;this.yearMin=yearMin;this.yearMax=yearMax;this.kmMin=kmMin;this.kmMax=kmMax;this.scooter=scooter;this.farEast=farEast;
+        }
+    }
+    private static final Model[] MODELS={
+        new Model("vaz2111","ВАЗ-2111","car_vaz_2111",250_000,"ОБЫЧНЫЙ",2000,2012,170_000,290_000,false,false),
+        new Model("lancerx","Mitsubishi Lancer X","car_lancer_x",750_000,"ОБЫЧНЫЙ",2008,2015,150_000,280_000,false,false),
+        new Model("uazpatriot","УАЗ Патриот","car_uaz_patriot",1_200_000,"РЕДКИЙ",2014,2023,55_000,190_000,false,false),
+        new Model("gclass","Mercedes-Benz G-Class","car_g_class",14_000_000,"ЭПИЧЕСКИЙ",2008,2018,45_000,175_000,false,false),
+        new Model("gtr","Nissan GT-R","car_nissan_gtr",6_000_000,"ЭПИЧЕСКИЙ",2010,2017,20_000,110_000,false,true),
+        new Model("volga21","ГАЗ-21 Волга","car_volga_21",1_500_000,"РЕДКИЙ",1960,1969,5_000,85_000,false,false),
+        new Model("vaz2114","ВАЗ-2114","car_vaz_2114",130_000,"ОБЫЧНЫЙ",2005,2013,150_000,300_000,false,false),
+        new Model("mark2","Toyota Mark II","car_mark_ii",1_200_000,"РЕДКИЙ",1996,2004,120_000,280_000,false,true),
+        new Model("audiq3","Audi Q3","car_audi_q3",1_450_000,"РЕДКИЙ",2012,2017,75_000,190_000,false,false),
+        new Model("kiaxline","Kia Rio X-Line","car_kia_xline",1_350_000,"РЕДКИЙ",2018,2021,45_000,185_000,false,false),
+        new Model("octavia","Skoda Octavia","car_octavia",1_200_000,"РЕДКИЙ",2014,2019,80_000,230_000,false,false),
+        new Model("vaz2112","ВАЗ-2112","car_vaz_2112",120_000,"ОБЫЧНЫЙ",2001,2008,180_000,310_000,false,false),
+        new Model("moskvich3","Москвич 3","car_moskvich_3",1_800_000,"РЕДКИЙ",2023,2025,8_000,65_000,false,false),
+        new Model("subaru","Subaru Impreza","car_subaru_impreza",900_000,"ОБЫЧНЫЙ",2008,2018,65_000,210_000,false,true),
+        new Model("bmwm3","BMW M3","car_bmw_m3",3_900_000,"ЭПИЧЕСКИЙ",2014,2018,35_000,155_000,false,false),
+        new Model("ferrari","Ferrari 458 Italia","car_ferrari",13_000_000,"ЭПИЧЕСКИЙ",2010,2015,8_000,70_000,false,false),
+        new Model("huracan","Lamborghini Huracán","car_lamborghini_huracan",19_000_000,"ЛЕГЕНДАРНЫЙ",2015,2022,4_000,55_000,false,false),
+        new Model("urus","Lamborghini Urus","car_lamborghini_urus",34_400_000,"ЛЕГЕНДАРНЫЙ",2019,2024,5_000,75_000,false,false),
+        new Model("kugoo","Kugoo Max Speed","scooter_kugoo_max_speed",75_000,"ОБЫЧНЫЙ",2022,2026,600,6_500,true,false),
+        new Model("navee","NAVEE ST3","scooter_navee_st3",125_000,"ОБЫЧНЫЙ",2024,2026,100,3_500,true,false)
+    };
+    private static final class Item {
+        String id,modelId,name,asset,tier,city,route,boughtFrom;
+        long price,year,mileage;
+        boolean scooter;
+        JSONObject json(){JSONObject j=new JSONObject();try{j.put("id",id);j.put("modelId",modelId);j.put("name",name);j.put("asset",asset);j.put("tier",tier);j.put("city",city);j.put("route",route);j.put("boughtFrom",boughtFrom);j.put("price",price);j.put("year",year);j.put("mileage",mileage);j.put("scooter",scooter);}catch(Exception ignored){}return j;}
+        static Item from(JSONObject j){Item x=new Item();x.id=j.optString("id",UUID.randomUUID().toString());x.modelId=j.optString("modelId");x.name=j.optString("name");x.asset=j.optString("asset");x.tier=j.optString("tier");x.city=j.optString("city");x.route=j.optString("route");x.boughtFrom=j.optString("boughtFrom");x.price=j.optLong("price");x.year=j.optLong("year");x.mileage=j.optLong("mileage");x.scooter=j.optBoolean("scooter");return x;}
+    }
+    private static String rub(long n){return NumberFormat.getIntegerInstance(new Locale("ru","RU")).format(n)+" ₽";}
+    private static int dp(Context c,float n){return (int)(n*c.getResources().getDisplayMetrics().density+.5f);}
+    private static GradientDrawable bg(Context c,int[] colors,int stroke){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors);d.setCornerRadius(dp(c,22));if(stroke!=0)d.setStroke(dp(c,2),stroke);return d;}
+    private static TextView text(Context c,String value,int size,int color,boolean bold){TextView t=new TextView(c);t.setText(value);t.setTextSize(size);t.setTextColor(color);if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return t;}
+    private static void pad(Context c,View v,int l,int t,int r,int b){v.setPadding(dp(c,l),dp(c,t),dp(c,r),dp(c,b));}
+    private static LinearLayout col(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.VERTICAL);return l;}
+    private static LinearLayout row(Context c){LinearLayout l=new LinearLayout(c);l.setOrientation(LinearLayout.HORIZONTAL);l.setGravity(Gravity.CENTER_VERTICAL);return l;}
+    private static TextView action(Context c,String label,int[] colors,int stroke,Runnable run){TextView b=text(c,label,14,WHITE,true);b.setGravity(Gravity.CENTER);pad(c,b,12,14,12,14);b.setBackground(bg(c,colors,stroke));b.setOnClickListener(v->run.run());return b;}
+    private static LinearLayout panel(Context c,int[] colors,int stroke){LinearLayout p=col(c);pad(c,p,16,14,16,14);p.setBackground(bg(c,colors,stroke));return p;}
+    private static ImageView image(Context c,String asset,int width,int height){ImageView v=new ImageView(c);int id=c.getResources().getIdentifier(asset,"drawable",c.getPackageName());if(id!=0)v.setImageResource(id);v.setScaleType(ImageView.ScaleType.CENTER_CROP);v.setBackground(bg(c,new int[]{0xff111827,0xff26172e},0xffd9a83b));v.setClipToOutline(true);v.setElevation(dp(c,4));return v;}
+    private static void addLine(LinearLayout p,View v,int top){LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);if(top>0)lp.topMargin=dp(p.getContext(),top);p.addView(v,lp);}
+    private static String balanceText(Wallet w){return "Баланс: "+rub((long)w.balance());}
+
+    public static int inventoryCount(Context c){return readInventory(c).length();}
+    public static void open(Activity a,Wallet wallet){
+        Dialog d=new Dialog(a,android.R.style.Theme_Material_NoActionBar_Fullscreen);FrameLayout frame=new FrameLayout(a);frame.setBackgroundColor(BG);
+        d.setContentView(frame);Window w=d.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);}
+        renderLobby(a,wallet,d,frame,a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",MIN_BET));d.show();if(w!=null)w.setLayout(-1,-1);
+    }
+    private static Item makeItem(Context c,Model m){
+        Item x=new Item();x.id=UUID.randomUUID().toString();x.modelId=m.id;x.name=m.name;x.asset=m.asset;x.tier=m.tier;x.price=m.price;x.scooter=m.scooter;
+        x.year=m.yearMin+RNG.nextInt(Math.max(1,m.yearMax-m.yearMin+1));x.mileage=m.kmMin+RNG.nextInt(Math.max(1,m.kmMax-m.kmMin+1));
+        String[] cities=m.farEast?new String[]{"Владивосток","Хабаровск","Находка"}:new String[]{"Москва","Казань","Екатеринбург","Санкт-Петербург","Новосибирск","Уфа"};
+        x.city=cities[RNG.nextInt(cities.length)];x.boughtFrom=RNG.nextBoolean()?"дилер с пробегом":"частный владелец";
+        String destination=cities[RNG.nextInt(cities.length)];if(destination.equals(x.city))destination="Уфа";
+        String method=m.scooter?"курьерская доставка":m.farEast?"автовоз и железная дорога":"автовоз";
+        x.route=x.city+" → "+destination+" · "+method;
+        return x;
+    }
+    private static Item draw(Context c){
+        double roll=RNG.nextDouble();String tier=roll<.80?"ОБЫЧНЫЙ":roll<.98?"РЕДКИЙ":roll<.999?"ЭПИЧЕСКИЙ":"ЛЕГЕНДАРНЫЙ";
+        ArrayList<Model> pool=new ArrayList<>();for(Model m:MODELS)if(m.tier.equals(tier))pool.add(m);return makeItem(c,pool.get(RNG.nextInt(pool.size())));
+    }
+    private static void renderLobby(Activity a,Wallet wallet,Dialog dialog,FrameLayout frame,long requestedBet){
+        frame.removeAllViews();
+        ImageView bgImage=stageImage(a); frame.addView(bgImage,new FrameLayout.LayoutParams(-1,-1));
+        frame.addView(new BrandingView(a),new FrameLayout.LayoutParams(-1,-1));
+        frame.addView(new SnowView(a),new FrameLayout.LayoutParams(-1,-1));
+        View shade=new View(a);shade.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,new int[]{0xc9070b12,0x22070b12,0x55070b12}));frame.addView(shade,new FrameLayout.LayoutParams(-1,-1));
+        TextView back=text(a,"‹  НАЗАД",15,CYAN,true);pad(a,back,16,10,16,10);back.setBackground(bg(a,new int[]{0x99111c2a,0x99111c2a},0x8877e8f3));FrameLayout.LayoutParams blp=new FrameLayout.LayoutParams(-2,-2,Gravity.TOP|Gravity.LEFT);blp.setMargins(dp(a,14),dp(a,18),0,0);frame.addView(back,blp);back.setOnClickListener(v->dialog.dismiss());
+        TextView title=text(a,"ЖУХЛЫЕ КОНТЕЙНЕРЫ",22,GOLD,true);title.setGravity(Gravity.CENTER);title.setShadowLayer(dp(a,10),0,0,0xfffa8c33);FrameLayout.LayoutParams tlp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);tlp.topMargin=dp(a,24);frame.addView(title,tlp);
+        TextView subtitle=text(a,"КРЫША · НОЧНОЙ АУКЦИОН · КАМЕРА 01",10,WHITE,true);subtitle.setGravity(Gravity.CENTER);subtitle.setLetterSpacing(.10f);FrameLayout.LayoutParams slp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);slp.topMargin=dp(a,58);frame.addView(subtitle,slp);
+        LinearLayout selection=new LinearLayout(a);selection.setOrientation(LinearLayout.HORIZONTAL);selection.setGravity(Gravity.CENTER);FrameLayout.LayoutParams selp=new FrameLayout.LayoutParams(-1,dp(a,122),Gravity.TOP);selp.topMargin=dp(a,240);frame.addView(selection,selp);
+        final long[] bet={Math.max(MIN_BET,Math.min(MAX_BET,requestedBet))};final int[] selected={-1};final FrameLayout[] boxes=new FrameLayout[8];
+        for(int i=0;i<8;i++){final int ix=i;FrameLayout hotspot=new FrameLayout(a);hotspot.setBackground(bg(a,new int[]{0x00000000,0x00000000},0));TextView tag=text(a,String.format(Locale.US,"%02d",i+1),11,WHITE,true);tag.setGravity(Gravity.CENTER);tag.setBackground(bg(a,new int[]{0xcc102239,0xcc24143a},0xff71eaff));FrameLayout.LayoutParams taglp=new FrameLayout.LayoutParams(dp(a,26),dp(a,26),Gravity.TOP|Gravity.CENTER_HORIZONTAL);taglp.topMargin=dp(a,4);hotspot.addView(tag,taglp);selection.addView(hotspot,new LinearLayout.LayoutParams(0,-1,1));boxes[i]=hotspot;hotspot.setOnClickListener(v->{selected[0]=ix;for(int z=0;z<8;z++){TextView chip=(TextView)boxes[z].getChildAt(0);chip.setTextColor(z==ix?0xff071018:WHITE);chip.setBackground(bg(a,z==ix?new int[]{0xffffe480,0xffffa83d}:new int[]{0xcc102239,0xcc24143a},z==ix?0xffffe480:0xff71eaff));boxes[z].setBackground(bg(a,z==ix?new int[]{0x55ffe480,0x33ff9b37}:new int[]{0x00000000,0x00000000},z==ix?0xffffdc71:0));});});}
+        LinearLayout bottom=col(a);pad(a,bottom,17,14,17,18);bottom.setBackground(bg(a,new int[]{0xee07111b,0xf20b101d,0xf122122c},0xff7c4c9f));FrameLayout.LayoutParams btp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);frame.addView(bottom,btp);
+        LinearLayout hud=panel(a,new int[]{0xe2183c54,0xe2231b37},0xff5ed5e4);TextView balance=text(a,balanceText(wallet),15,WHITE,true);addLine(hud,balance,0);TextView market=text(a,"Оценка приза зависит от модели, года и состояния · демо-рынок",10,MUTED,false);addLine(hud,market,4);addLine(bottom,hud,0);
+        final Item[] prizes=new Item[8];for(int i=0;i<8;i++)prizes[i]=draw(a);
+        LinearLayout betPanel=panel(a,new int[]{0xec271333,0xec131b2b},0xffba57d8);TextView betLabel=text(a,"СТАВКА НА ОТКРЫТИЕ",11,0xfff0b2ff,true);betLabel.setGravity(Gravity.CENTER);addLine(betPanel,betLabel,0);
+        TextView betValue=text(a,rub(bet[0]),26,WHITE,true);betValue.setGravity(Gravity.CENTER);addLine(betPanel,betValue,2);
+        LinearLayout controls=row(a);TextView minus=action(a,"− 100 000",new int[]{0xff65314f,0xff3f2343},0xffad5dba,()->{});TextView plus=action(a,"+ 100 000",new int[]{0xff65314f,0xff3f2343},0xffad5dba,()->{});controls.addView(minus,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(0,-2,1);pl.leftMargin=dp(a,8);controls.addView(plus,pl);addLine(betPanel,controls,6);
+        minus.setOnClickListener(v->{bet[0]=Math.max(MIN_BET,bet[0]-BET_STEP);betValue.setText(rub(bet[0]));});plus.setOnClickListener(v->{bet[0]=Math.min(MAX_BET,bet[0]+BET_STEP);betValue.setText(rub(bet[0]));});
+        TextView hint=text(a,"МИНИМУМ 900 000 ₽  ·  СЛЕДУЮЩЕЕ ОТКРЫТИЕ +100 000 ₽",10,MUTED,true);hint.setGravity(Gravity.CENTER);addLine(betPanel,hint,6);addLine(bottom,betPanel,9);
+        TextView open=action(a,"✦  ВЫБРАТЬ И ОТКРЫТЬ КОНТЕЙНЕР  ✦",new int[]{0xffef3155,0xffb50e40,0xff5b1746},GOLD,()->{});addLine(bottom,open,9);
+        TextView foot=text(a,"СНЕГОПАД В ПРЯМОМ ЭФИРЕ · ВСЕ ОПЕРАЦИИ ДЕМО",9,MUTED,true);foot.setGravity(Gravity.CENTER);addLine(bottom,foot,8);
+        open.setOnClickListener(v->{if(selected[0]<0){Toast.makeText(a,"Нажми на один из восьми контейнеров",Toast.LENGTH_SHORT).show();return;}if(wallet.balance()<bet[0]||!wallet.charge(bet[0])){Toast.makeText(a,"На балансе не хватает на эту ставку",Toast.LENGTH_SHORT).show();return;}a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putLong("last_bet",bet[0]).apply();long next=Math.min(MAX_BET,bet[0]+BET_STEP);a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putLong("last_bet",next).apply();showReveal(a,wallet,dialog,frame,prizes[selected[0]],bet[0],selected[0]);});
+    }
+    private static ImageView stageImage(Context a){ImageView v=new ImageView(a);int hour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);String name=hour>=7&&hour<19?"containers_rooftop_day_bg":"containers_rooftop_bg";int id=a.getResources().getIdentifier(name,"drawable",a.getPackageName());if(id!=0)v.setImageResource(id);v.setScaleType(ImageView.ScaleType.CENTER_CROP);return v;}
+    private static final class BrandingView extends View{private final android.graphics.Paint p=new android.graphics.Paint(3);BrandingView(Context c){super(c);setLayerType(View.LAYER_TYPE_HARDWARE,null);}protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),y=h*.347f,x=w*.035f,pw=w*.93f,ph=dp(getContext(),48);android.graphics.Path spray=new android.graphics.Path();spray.moveTo(x,y-ph*.52f);spray.lineTo(x+pw*.08f,y-ph*.44f);spray.lineTo(x+pw*.24f,y-ph*.55f);spray.lineTo(x+pw*.48f,y-ph*.42f);spray.lineTo(x+pw*.72f,y-ph*.52f);spray.lineTo(x+pw,y-ph*.40f);spray.lineTo(x+pw,y+ph*.43f);spray.lineTo(x+pw*.77f,y+ph*.54f);spray.lineTo(x+pw*.49f,y+ph*.42f);spray.lineTo(x+pw*.23f,y+ph*.52f);spray.lineTo(x,y+ph*.40f);spray.close();p.setColor(0x9e130c1b);p.setStyle(android.graphics.Paint.Style.FILL);c.drawPath(spray,p);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(getContext(),2));p.setColor(0xffffb947);c.drawPath(spray,p);android.graphics.Path streak=new android.graphics.Path();streak.moveTo(x+dp(getContext(),3),y+ph*.36f);streak.cubicTo(w*.25f,y+ph*.58f,w*.72f,y+ph*.20f,x+pw-dp(getContext(),3),y+ph*.38f);p.setStrokeWidth(dp(getContext(),3));p.setColor(0xffe83477);c.drawPath(streak,p);android.graphics.Path cyan=new android.graphics.Path();cyan.moveTo(x+dp(getContext(),3),y-ph*.36f);cyan.cubicTo(w*.35f,y-ph*.62f,w*.65f,y-ph*.10f,x+pw-dp(getContext(),3),y-ph*.31f);p.setStrokeWidth(dp(getContext(),2));p.setColor(0xff65e7f2);c.drawPath(cyan,p);p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextSize(dp(getContext(),20));p.setShadowLayer(dp(getContext(),6),0,0,0xfffc8b42);p.setColor(Color.WHITE);c.drawText("ЖУХЛЫЙ БАНК",w*.53f,y+dp(getContext(),7),p);p.clearShadowLayer();p.setTextSize(dp(getContext(),34));p.setColor(0xffffd66f);c.drawText("Ж",w*.17f,y+dp(getContext(),11),p);p.setTextSize(dp(getContext(),5));p.setColor(0xffffdc72);Random r=new Random(8);for(int i=0;i<36;i++){float sx=x+r.nextFloat()*pw,sy=y-ph*.65f+r.nextFloat()*ph*1.3f;c.drawCircle(sx,sy,dp(getContext(),i%4==0?1:0.6f),p);}p.clearShadowLayer();p.setStyle(android.graphics.Paint.Style.FILL);}}
+    private static final class SnowView extends View{
+        private final Random r=new Random(41);private final float[] x=new float[70],y=new float[70],speed=new float[70];private final android.graphics.Paint p=new android.graphics.Paint(3);
+        SnowView(Context c){super(c);setLayerType(View.LAYER_TYPE_HARDWARE,null);for(int i=0;i<x.length;i++){x[i]=r.nextFloat();y[i]=r.nextFloat();speed[i]=.0015f+r.nextFloat()*.0035f;}p.setColor(0xbfffffff);}
+        protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();for(int i=0;i<x.length;i++){y[i]+=speed[i];x[i]+=(float)Math.sin((y[i]+i)*5)*.0004f;if(y[i]>1.03f){y[i]=-.03f;x[i]=r.nextFloat();}c.drawCircle(x[i]*w,y[i]*h,dp(getContext(),i%4==0?2:1),p);}postInvalidateDelayed(42);}
+    }
+    private static void showReveal(Activity a,Wallet wallet,Dialog dialog,FrameLayout frame,Item prize,long bet,int selectedBox){
+        frame.removeAllViews();ImageView stage=stageImage(a);frame.addView(stage,new FrameLayout.LayoutParams(-1,-1));frame.addView(new BrandingView(a),new FrameLayout.LayoutParams(-1,-1));frame.addView(new SnowView(a),new FrameLayout.LayoutParams(-1,-1));stage.setScaleX(1.02f);stage.setScaleY(1.02f);stage.animate().scaleX(1.13f).scaleY(1.13f).setDuration(1500).setInterpolator(new AccelerateDecelerateInterpolator()).start();
+        View vignette=new View(a);vignette.setBackgroundColor(0x72030911);frame.addView(vignette,new FrameLayout.LayoutParams(-1,-1));
+        LinearLayout top=col(a);TextView badge=text(a,"КАМЕРА 01  ·  КОНТЕЙНЕР №"+String.format(Locale.US,"%02d",selectedBox+1),13,CYAN,true);badge.setGravity(Gravity.CENTER);badge.setShadowLayer(dp(a,8),0,0,0xff38dafa);addLine(top,badge,0);TextView revealTitle=text(a,"ОТКРЫТИЕ НАЧИНАЕТСЯ",20,GOLD,true);revealTitle.setGravity(Gravity.CENTER);revealTitle.setShadowLayer(dp(a,9),0,0,0xffff8c2c);addLine(top,revealTitle,7);FrameLayout.LayoutParams topLp=new FrameLayout.LayoutParams(-1,-2,Gravity.TOP);topLp.topMargin=dp(a,28);frame.addView(top,topLp);
+        FrameLayout reveal= new FrameLayout(a);FrameLayout.LayoutParams rlp=new FrameLayout.LayoutParams(-1,dp(a,238),Gravity.TOP);rlp.topMargin=dp(a,170);frame.addView(reveal,rlp);
+        View shell=new View(a);shell.setBackground(bg(a,new int[]{0xff8a172b,0xff3f1022},0xffffbf58));FrameLayout.LayoutParams sh=new FrameLayout.LayoutParams(dp(a,258),dp(a,186),Gravity.CENTER);reveal.addView(shell,sh);
+        LinearLayout doors=row(a);doors.setGravity(Gravity.CENTER);FrameLayout.LayoutParams dlp=new FrameLayout.LayoutParams(dp(a,244),dp(a,170),Gravity.CENTER);reveal.addView(doors,dlp);
+        View left=new View(a);left.setBackground(bg(a,new int[]{0xffa41b2d,0xff520f24},0xffffc85b));View right=new View(a);right.setBackground(bg(a,new int[]{0xffa41b2d,0xff520f24},0xffffc85b));doors.addView(left,new LinearLayout.LayoutParams(0,-1,1));LinearLayout.LayoutParams rightLp=new LinearLayout.LayoutParams(0,-1,1);rightLp.leftMargin=dp(a,4);doors.addView(right,rightLp);
+        TextView lock=text(a,"Ж",23,GOLD,true);lock.setGravity(Gravity.CENTER);FrameLayout.LayoutParams locklp=new FrameLayout.LayoutParams(dp(a,48),dp(a,48),Gravity.CENTER);reveal.addView(lock,locklp);
+        BeamView beams=new BeamView(a);FrameLayout.LayoutParams blp=new FrameLayout.LayoutParams(dp(a,310),dp(a,260),Gravity.TOP|Gravity.CENTER_HORIZONTAL);blp.topMargin=dp(a,300);frame.addView(beams,blp);beams.setAlpha(0f);
+        ImageView car=image(a,prize.asset,320,210);car.setScaleType(ImageView.ScaleType.FIT_CENTER);car.setAlpha(0f);car.setScaleX(.55f);car.setScaleY(.55f);car.setTranslationY(dp(a,270));FrameLayout.LayoutParams carLp=new FrameLayout.LayoutParams(-1,dp(a,230),Gravity.TOP);carLp.topMargin=dp(a,335);frame.addView(car,carLp);
+        LinearLayout bottom=col(a);pad(a,bottom,18,14,18,16);bottom.setBackground(bg(a,new int[]{0xee07111b,0xf0181425},0xffffcd68));FrameLayout.LayoutParams bottomLp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);bottomLp.setMargins(dp(a,12),0,dp(a,12),dp(a,10));frame.addView(bottom,bottomLp);
+        TextView name=text(a,prize.name,21,WHITE,true);name.setGravity(Gravity.CENTER);name.setAlpha(0f);addLine(bottom,name,0);
+        TextView classLabel=text(a,prize.tier+"  ·  ОЦЕНКА "+rub(prize.price),15,GOLD,true);classLabel.setGravity(Gravity.CENTER);classLabel.setAlpha(0f);addLine(bottom,classLabel,5);
+        long net=prize.price-bet;String outcome=net>=0?"ДЕМО-ОЦЕНКА: +"+rub(net):"ДЕМО-ОЦЕНКА: −"+rub(-net);TextView profit=text(a,outcome,14,net>=0?0xff61e4bc:0xffff7082,true);profit.setGravity(Gravity.CENTER);profit.setAlpha(0f);addLine(bottom,profit,5);
+        TextView details=text(a,prize.year+" год  ·  пробег "+String.format(Locale.US,"%,d",prize.mileage)+" км",12,WHITE,false);details.setGravity(Gravity.CENTER);details.setAlpha(0f);addLine(bottom,details,7);
+        TextView history=text(a,"Лот из "+prize.city+" · "+prize.boughtFrom+"\nМаршрут: "+prize.route+"\nДемо-история, не проверка VIN",10,MUTED,false);history.setGravity(Gravity.CENTER);history.setAlpha(0f);addLine(bottom,history,6);
+        LinearLayout actions=row(a);TextView sell=action(a,"ПРОДАТЬ БАНКУ\n"+rub(prize.price),new int[]{0xffffd974,0xffd58a32},0xffffedaa,()->{});TextView keep=action(a,"ОСТАВИТЬ\nВ ГАРАЖЕ",new int[]{0xff0d8493,0xff16495d},0xff71f3ff,()->{});actions.addView(sell,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams klp=new LinearLayout.LayoutParams(0,-2,1);klp.leftMargin=dp(a,8);actions.addView(keep,klp);actions.setAlpha(0f);addLine(bottom,actions,10);
+        TextView next=action(a,"СЛЕДУЮЩЕЕ ОТКРЫТИЕ  ·  "+rub(Math.min(MAX_BET,bet+BET_STEP)),new int[]{0xff8a1b47,0xff411b44},0xffd184dc,()->{});next.setAlpha(0f);addLine(bottom,next,8);TextView close=text(a,"Закрыть",12,MUTED,false);close.setGravity(Gravity.CENTER);close.setAlpha(0f);addLine(bottom,close,4);
+        left.setTranslationX(0);right.setTranslationX(0);left.animate().translationX(-dp(a,170)).setStartDelay(520).setDuration(700).setInterpolator(new AccelerateDecelerateInterpolator()).start();right.animate().translationX(dp(a,170)).setStartDelay(520).setDuration(700).setInterpolator(new AccelerateDecelerateInterpolator()).start();lock.animate().alpha(0f).setStartDelay(450).setDuration(220).start();beams.animate().alpha(1f).setStartDelay(600).setDuration(500).start();car.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0).setStartDelay(900).setDuration(1100).setInterpolator(new AccelerateDecelerateInterpolator()).start();name.animate().alpha(1f).setStartDelay(1500).setDuration(400).start();classLabel.animate().alpha(1f).setStartDelay(1620).setDuration(400).start();profit.animate().alpha(1f).setStartDelay(1730).setDuration(400).start();details.animate().alpha(1f).setStartDelay(1830).setDuration(400).start();history.animate().alpha(1f).setStartDelay(1900).setDuration(400).start();actions.animate().alpha(1f).setStartDelay(1980).setDuration(400).start();next.animate().alpha(1f).setStartDelay(2050).setDuration(400).start();close.animate().alpha(1f).setStartDelay(2100).setDuration(400).start();
+        final boolean[] resolved={false};sell.setOnClickListener(v->{if(resolved[0])return;resolved[0]=true;wallet.credit(prize.price);Toast.makeText(a,"Продано банку за "+rub(prize.price),Toast.LENGTH_LONG).show();sell.setText("ПРОДАНО");sell.setEnabled(false);keep.setEnabled(false);});keep.setOnClickListener(v->{if(resolved[0])return;resolved[0]=true;saveItem(a,prize);Toast.makeText(a,"Сохранено в гараже профиля",Toast.LENGTH_LONG).show();keep.setText("В ГАРАЖЕ");sell.setEnabled(false);keep.setEnabled(false);});next.setOnClickListener(v->{if(!resolved[0]){new AlertDialog.Builder(a).setTitle("Реши судьбу приза").setMessage("Сначала продай машину банку или сохрани её в гараже.").setPositiveButton("Понятно",null).show();return;}long saved=a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",Math.min(MAX_BET,bet+BET_STEP));renderLobby(a,wallet,dialog,frame,Math.min(MAX_BET,Math.max(MIN_BET,saved)));});close.setOnClickListener(v->dialog.dismiss());
+    }
+    private static final class BeamView extends View{private final android.graphics.Paint p=new android.graphics.Paint(3);BeamView(Context c){super(c);}protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();android.graphics.Path a=new android.graphics.Path();a.moveTo(w*.22f,h*.05f);a.lineTo(w*.0f,h);a.lineTo(w*.55f,h);a.close();p.setShader(new android.graphics.LinearGradient(w*.25f,0,w*.35f,h,new int[]{0x99fff2ae,0x22fff2ae,0x00fff2ae},null,android.graphics.Shader.TileMode.CLAMP));c.drawPath(a,p);android.graphics.Path b=new android.graphics.Path();b.moveTo(w*.78f,h*.05f);b.lineTo(w*.45f,h);b.lineTo(w,h);b.close();p.setShader(new android.graphics.LinearGradient(w*.75f,0,w*.65f,h,new int[]{0x99fff2ae,0x22fff2ae,0x00fff2ae},null,android.graphics.Shader.TileMode.CLAMP));c.drawPath(b,p);p.setShader(null);}}
+    private static JSONArray readInventory(Context c){try{return new JSONArray(c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getString(INVENTORY_KEY,"[]"));}catch(Exception e){return new JSONArray();}}
+    private static void writeInventory(Context c,JSONArray a){c.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putString(INVENTORY_KEY,a.toString()).apply();}
+    private static void saveItem(Context c,Item item){JSONArray a=readInventory(c);a.put(item.json());writeInventory(c,a);}
+    private static void removeItem(Context c,String id){JSONArray a=readInventory(c),b=new JSONArray();for(int i=0;i<a.length();i++){JSONObject j=a.optJSONObject(i);if(j!=null&&!id.equals(j.optString("id")))b.put(j);}writeInventory(c,b);}
+    public static void showInventory(Activity a,Wallet wallet){
+        Dialog d=new Dialog(a,android.R.style.Theme_Material_NoActionBar_Fullscreen);Window w=d.getWindow();LinearLayout root=col(a);root.setBackgroundColor(BG);pad(a,root,18,24,18,20);ScrollView sc=new ScrollView(a);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));LinearLayout list=col(a);sc.addView(list);TextView back=text(a,"‹  ПРОФИЛЬ",15,CYAN,true);back.setOnClickListener(v->d.dismiss());addLine(list,back,0);TextView title=text(a,"МОЙ ГАРАЖ",24,GOLD,true);title.setGravity(Gravity.CENTER);addLine(list,title,4);TextView sub=text(a,"Транспортные призы из «Жухлых контейнеров»",13,MUTED,false);sub.setGravity(Gravity.CENTER);addLine(list,sub,4);TextView balance=text(a,balanceText(wallet),15,WHITE,true);addLine(list,balance,16);
+        JSONArray data=readInventory(a);if(data.length()==0){LinearLayout empty=panel(a,new int[]{0xff172c3c,0xff26152b},0xff60d5e5);TextView t=text(a,"Гараж пока пуст. Открой контейнер и оставь приз себе.",15,WHITE,false);t.setGravity(Gravity.CENTER);addLine(empty,t,4);addLine(list,empty,14);}else{for(int i=data.length()-1;i>=0;i--){JSONObject j=data.optJSONObject(i);if(j==null)continue;Item item=Item.from(j);LinearLayout p=panel(a,new int[]{0xff172c3c,0xff22172f},0xff45baca);LinearLayout r=row(a);ImageView car=image(a,item.asset,116,88);r.addView(car,new LinearLayout.LayoutParams(dp(a,116),dp(a,88)));LinearLayout info=col(a);pad(a,info,10,0,0,0);TextView nm=text(a,item.name,16,WHITE,true);addLine(info,nm,0);addLine(info,text(a,item.year+" · "+String.format(Locale.US,"%,d",item.mileage)+" км",12,CYAN,false),4);addLine(info,text(a,"Оценка "+rub(item.price),14,GOLD,true),4);r.addView(info,new LinearLayout.LayoutParams(0,-2,1));addLine(p,r,0);addLine(p,text(a,"Куплен: "+item.city+", "+item.boughtFrom,11,MUTED,false),9);addLine(p,text(a,"Маршрут: "+item.route,11,MUTED,false),4);TextView sell=action(a,"ПРОДАТЬ БАНКУ  ·  "+rub(item.price),new int[]{0xffffd974,0xffd58a32},0xffffedaa,()->{});addLine(p,sell,10);sell.setOnClickListener(v->new AlertDialog.Builder(a).setTitle("Продать транспорт?").setMessage(item.name+" будет продан банку за "+rub(item.price)+".\nПрибыль/убыток относительно ставки будет "+(item.price>=a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",MIN_BET)?"плюс ":"минус ")+rub(Math.abs(item.price-a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",MIN_BET)))+".").setNegativeButton("Оставить",null).setPositiveButton("Продать",(dialog,which)->{removeItem(a,item.id);wallet.credit(item.price);renderInventory(a,wallet,d,root);}).show());addLine(list,p,12);}}
+        TextView note=text(a,"Демо-инвентарь хранится локально на устройстве. История покупки и перевозки создана для игры, это не реальная VIN-проверка.",11,MUTED,false);addLine(root,note,10);d.setContentView(root);if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);}d.show();if(w!=null)w.setLayout(-1,-1);
+    }
+    private static void renderInventory(Activity a,Wallet wallet,Dialog d,LinearLayout root){d.dismiss();showInventory(a,wallet);}
+}
