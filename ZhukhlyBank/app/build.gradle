@@ -2,7 +2,14 @@ plugins { id 'com.android.application' }
 android {
  namespace 'ru.zhukhly.bank'
  compileSdk 35
- defaultConfig { applicationId 'ru.zhukhly.bank'; minSdk 26; targetSdk 35; versionCode 177; versionName '16.17' }
+ defaultConfig {
+  applicationId 'ru.zhukhly.bank'
+  minSdk 26
+  targetSdk 35
+  versionCode 178
+  versionName '16.18'
+  ndk { abiFilters 'arm64-v8a' }
+ }
 }
 
 dependencies {
@@ -19,10 +26,12 @@ tasks.register('stagePromoAudio') {
     doLast {
         def sourceAudio = file('src/main/res/Big Baby Tape - Nike (GTA 6).mp3')
         if (!sourceAudio.exists()) throw new GradleException('Promo audio file missing: ' + sourceAudio)
+        def optimizedAudio = file("$buildDir/optimized-media/promo_music.mp3")
+        def audioToStage = optimizedAudio.exists() ? optimizedAudio : sourceAudio
         def targetDir = file('src/main/res/raw')
         targetDir.mkdirs()
         copy {
-            from sourceAudio
+            from audioToStage
             into targetDir
             rename { 'promo_music.mp3' }
         }
@@ -35,9 +44,11 @@ tasks.register('stagePromoVideo') {
     doLast {
         def sourceVideo = file('src/main/res/Zhukhly_Bank_Fullscreen_Enhanced_30s.mp4')
         if (sourceVideo.exists()) {
+            def optimizedVideo = file("$buildDir/optimized-media/promo_video.mp4")
+            def videoToStage = optimizedVideo.exists() ? optimizedVideo : sourceVideo
             def targetDir = file('src/main/res/raw')
             targetDir.mkdirs()
-            copy { from sourceVideo; into targetDir; rename { 'promo_video.mp4' } }
+            copy { from videoToStage; into targetDir; rename { 'promo_video.mp4' } }
         }
     }
 }
