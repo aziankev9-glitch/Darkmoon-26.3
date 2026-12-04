@@ -31,7 +31,7 @@ import java.util.Locale;
 import java.util.Random;
 import java.util.UUID;
 
-/** Demo container-opening game. All bets, prices and vehicles are virtual. */
+/** Demo container game. All bets, valuations and prizes are virtual. */
 public final class ContainersGame {
     private static final long MIN_BET = 900_000L;
     private static final long MAX_BET = 100_000_000L;
@@ -54,12 +54,15 @@ public final class ContainersGame {
     }
 
     private static final class Model {
-        final String id, name, asset, tier;
+        final String id, name, asset, tier, category;
         final long price;
         final int yearMin, yearMax, kmMin, kmMax;
         final boolean scooter, farEast;
         Model(String id,String name,String asset,long price,String tier,int yearMin,int yearMax,int kmMin,int kmMax,boolean scooter,boolean farEast){
-            this.id=id;this.name=name;this.asset=asset;this.price=price;this.tier=tier;this.yearMin=yearMin;this.yearMax=yearMax;this.kmMin=kmMin;this.kmMax=kmMax;this.scooter=scooter;this.farEast=farEast;
+            this(id,name,asset,price,tier,scooter?"ЭЛЕКТРОСАМОКАТ":"АВТОМОБИЛЬ",yearMin,yearMax,kmMin,kmMax,scooter,farEast);
+        }
+        Model(String id,String name,String asset,long price,String tier,String category,int yearMin,int yearMax,int kmMin,int kmMax,boolean scooter,boolean farEast){
+            this.id=id;this.name=name;this.asset=asset;this.price=price;this.tier=tier;this.category=category;this.yearMin=yearMin;this.yearMax=yearMax;this.kmMin=kmMin;this.kmMax=kmMax;this.scooter=scooter;this.farEast=farEast;
         }
     }
     private static final Model[] MODELS={
@@ -82,14 +85,53 @@ public final class ContainersGame {
         new Model("huracan","Lamborghini Huracán","car_lamborghini_huracan",19_000_000,"ЛЕГЕНДАРНЫЙ",2015,2022,4_000,55_000,false,false),
         new Model("urus","Lamborghini Urus","car_lamborghini_urus",34_400_000,"ЛЕГЕНДАРНЫЙ",2019,2024,5_000,75_000,false,false),
         new Model("kugoo","Kugoo Max Speed","scooter_kugoo_max_speed",75_000,"ОБЫЧНЫЙ",2022,2026,600,6_500,true,false),
-        new Model("navee","NAVEE ST3","scooter_navee_st3",125_000,"ОБЫЧНЫЙ",2024,2026,100,3_500,true,false)
+        new Model("navee","NAVEE ST3","scooter_navee_st3",125_000,"ОБЫЧНЫЙ",2024,2026,100,3_500,true,false),
+        new Model("granta","LADA Granta", "car_lada_sedan",780_000,"ОБЫЧНЫЙ","АВТОМОБИЛЬ",2018,2025,35_000,170_000,false,false),
+        new Model("vesta","LADA Vesta", "car_lada_sedan",1_350_000,"РЕДКИЙ","АВТОМОБИЛЬ",2019,2025,20_000,130_000,false,false),
+        new Model("niva_legend","LADA Niva Legend", "car_niva_offroad",1_050_000,"РЕДКИЙ","АВТОМОБИЛЬ",2017,2025,25_000,140_000,false,false),
+        new Model("niva_travel","LADA Niva Travel", "car_niva_offroad",1_300_000,"РЕДКИЙ","АВТОМОБИЛЬ",2021,2025,15_000,100_000,false,false),
+        new Model("largus","LADA Largus", "car_lada_sedan",1_100_000,"РЕДКИЙ","АВТОМОБИЛЬ",2017,2024,35_000,160_000,false,false),
+        new Model("gazelle_next","ГАЗель NEXT", "car_gaz_van",2_200_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2018,2025,40_000,230_000,false,false),
+        new Model("sobol_nn","ГАЗ Соболь NN", "car_gaz_van",2_500_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2023,2025,8_000,80_000,false,false),
+        new Model("uaz_hunter","УАЗ Хантер", "car_niva_offroad",950_000,"РЕДКИЙ","АВТОМОБИЛЬ",2010,2025,35_000,180_000,false,false),
+        new Model("uaz_pickup","УАЗ Пикап", "car_niva_offroad",1_450_000,"РЕДКИЙ","АВТОМОБИЛЬ",2018,2025,25_000,130_000,false,false),
+        new Model("qashqai","Nissan Qashqai", "car_nissan_new",2_000_000,"РЕДКИЙ","АВТОМОБИЛЬ",2017,2024,30_000,150_000,false,true),
+        new Model("patrol","Nissan Patrol", "car_nissan_new",8_500_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2014,2022,35_000,150_000,false,true),
+        new Model("almera","Nissan Almera", "car_nissan_new",750_000,"ОБЫЧНЫЙ","АВТОМОБИЛЬ",2014,2019,60_000,210_000,false,false),
+        new Model("camry","Toyota Camry", "car_toyota_new",2_700_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2017,2024,30_000,145_000,false,true),
+        new Model("corolla","Toyota Corolla", "car_toyota_new",1_650_000,"РЕДКИЙ","АВТОМОБИЛЬ",2018,2024,25_000,135_000,false,true),
+        new Model("rav4","Toyota RAV4", "car_toyota_new",3_800_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2018,2024,25_000,130_000,false,true),
+        new Model("moskvich2141","Москвич-2141", "car_moskvich_retro",180_000,"ОБЫЧНЫЙ","АВТОМОБИЛЬ",1988,2001,80_000,250_000,false,false),
+        new Model("moskvich6","Москвич 6", "car_lada_sedan",1_700_000,"РЕДКИЙ","АВТОМОБИЛЬ",2023,2025,5_000,55_000,false,false),
+        new Model("fiat500","Fiat 500", "car_fiat_500",950_000,"РЕДКИЙ","АВТОМОБИЛЬ",2014,2022,35_000,150_000,false,true),
+        new Model("fiatducato","Fiat Ducato", "car_gaz_van",2_100_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2017,2024,35_000,190_000,false,true),
+        new Model("bike_mtb","Горный велосипед Carbon X", "prize_bicycle",180_000,"РЕДКИЙ","ВЕЛОСИПЕД",2022,2026,100,2_000,false,false),
+        new Model("bike_road","Шоссейный велосипед Pro Race", "prize_bicycle",260_000,"ЭПИЧЕСКИЙ","ВЕЛОСИПЕД",2023,2026,50,1_200,false,false),
+        new Model("scooter_premium","Электросамокат Premium GT", "prize_scooter",210_000,"ЭПИЧЕСКИЙ","ЭЛЕКТРОСАМОКАТ",2024,2026,50,2_200,true,false),
+        new Model("scooter_city","Электросамокат City Pro", "prize_scooter",95_000,"ОБЫЧНЫЙ","ЭЛЕКТРОСАМОКАТ",2022,2026,100,4_000,true,false),
+        new Model("speedboat","Катер Жухлый Wave 26", "prize_speedboat",5_800_000,"ЭПИЧЕСКИЙ","КАТЕР",2019,2025,80,1_600,false,false),
+        new Model("yacht","Моторная яхта Жухлый Marina 48", "prize_yacht",48_000_000,"ЛЕГЕНДАРНЫЙ","ЯХТА",2017,2025,100,2_100,false,false),
+        new Model("megayacht","Жухлый Ocean 90 · суперъяхта", "prize_yacht",250_000_000,"ЛЕГЕНДАРНЫЙ","ЯХТА",2022,2026,20,600,false,false),
+        new Model("pc_rtx","Игровой ПК RTX · RGB Custom", "prize_pc",780_000,"РЕДКИЙ","КОМПЬЮТЕР",2024,2026,0,0,false,false),
+        new Model("pc_ultra","Игровой ПК Ultra · RTX 5090", "prize_pc",1_650_000,"ЭПИЧЕСКИЙ","КОМПЬЮТЕР",2025,2026,0,0,false,false),
+        new Model("pc_pro","Игровая станция Pro · жидкостное охлаждение", "prize_pc",1_250_000,"ЭПИЧЕСКИЙ","КОМПЬЮТЕР",2024,2026,0,0,false,false),
+        new Model("ps5","PlayStation 5 Slim", "prize_console",58_000,"ОБЫЧНЫЙ","КОНСОЛЬ",2023,2026,0,0,false,false),
+        new Model("ps5pro","PlayStation 5 Pro", "prize_console",92_000,"ОБЫЧНЫЙ","КОНСОЛЬ",2024,2026,0,0,false,false),
+        new Model("iphone15pro","iPhone 15 Pro", "prize_phone",72_000,"ОБЫЧНЫЙ","СМАРТФОН",2023,2024,0,0,false,false),
+        new Model("iphone15promax","iPhone 15 Pro Max", "prize_phone",88_000,"ОБЫЧНЫЙ","СМАРТФОН",2023,2024,0,0,false,false),
+        new Model("iphone16pro","iPhone 16 Pro", "prize_phone",96_000,"ОБЫЧНЫЙ","СМАРТФОН",2024,2025,0,0,false,false),
+        new Model("iphone16promax","iPhone 16 Pro Max", "prize_phone",115_000,"ОБЫЧНЫЙ","СМАРТФОН",2024,2025,0,0,false,false),
+        new Model("iphone17pro","iPhone 17 Pro", "prize_phone",145_000,"РЕДКИЙ","СМАРТФОН",2025,2026,0,0,false,false),
+        new Model("iphone17promax","iPhone 17 Pro Max", "prize_phone",168_000,"РЕДКИЙ","СМАРТФОН",2025,2026,0,0,false,false),
+        new Model("iphone18pro","iPhone 18 Pro", "prize_phone",190_000,"ЭПИЧЕСКИЙ","СМАРТФОН",2026,2026,0,0,false,false),
+        new Model("iphone18promax","iPhone 18 Pro Max", "prize_phone",220_000,"ЭПИЧЕСКИЙ","СМАРТФОН",2026,2026,0,0,false,false)
     };
     private static final class Item {
-        String id,modelId,name,asset,tier,city,route,boughtFrom;
+        String id,modelId,name,asset,tier,category,city,route,boughtFrom;
         long price,year,mileage;
         boolean scooter;
-        JSONObject json(){JSONObject j=new JSONObject();try{j.put("id",id);j.put("modelId",modelId);j.put("name",name);j.put("asset",asset);j.put("tier",tier);j.put("city",city);j.put("route",route);j.put("boughtFrom",boughtFrom);j.put("price",price);j.put("year",year);j.put("mileage",mileage);j.put("scooter",scooter);}catch(Exception ignored){}return j;}
-        static Item from(JSONObject j){Item x=new Item();x.id=j.optString("id",UUID.randomUUID().toString());x.modelId=j.optString("modelId");x.name=j.optString("name");x.asset=j.optString("asset");x.tier=j.optString("tier");x.city=j.optString("city");x.route=j.optString("route");x.boughtFrom=j.optString("boughtFrom");x.price=j.optLong("price");x.year=j.optLong("year");x.mileage=j.optLong("mileage");x.scooter=j.optBoolean("scooter");return x;}
+        JSONObject json(){JSONObject j=new JSONObject();try{j.put("id",id);j.put("modelId",modelId);j.put("name",name);j.put("asset",asset);j.put("tier",tier);j.put("category",category);j.put("city",city);j.put("route",route);j.put("boughtFrom",boughtFrom);j.put("price",price);j.put("year",year);j.put("mileage",mileage);j.put("scooter",scooter);}catch(Exception ignored){}return j;}
+        static Item from(JSONObject j){Item x=new Item();x.id=j.optString("id",UUID.randomUUID().toString());x.modelId=j.optString("modelId");x.name=j.optString("name");x.asset=j.optString("asset");x.tier=j.optString("tier");x.scooter=j.optBoolean("scooter");x.category=j.optString("category",x.scooter?"ЭЛЕКТРОСАМОКАТ":"АВТОМОБИЛЬ");x.city=j.optString("city");x.route=j.optString("route");x.boughtFrom=j.optString("boughtFrom");x.price=j.optLong("price");x.year=j.optLong("year");x.mileage=j.optLong("mileage");if(x.category.isEmpty())x.category=x.scooter?"ЭЛЕКТРОСАМОКАТ":"АВТОМОБИЛЬ";return x;}
     }
     private static String rub(long n){return NumberFormat.getIntegerInstance(new Locale("ru","RU")).format(n)+" ₽";}
     private static int dp(Context c,float n){return (int)(n*c.getResources().getDisplayMetrics().density+.5f);}
@@ -111,18 +153,58 @@ public final class ContainersGame {
         renderLobby(a,wallet,d,frame,a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",MIN_BET));d.show();if(w!=null)w.setLayout(-1,-1);
     }
     private static Item makeItem(Context c,Model m){
-        Item x=new Item();x.id=UUID.randomUUID().toString();x.modelId=m.id;x.name=m.name;x.asset=m.asset;x.tier=m.tier;x.price=m.price;x.scooter=m.scooter;
+        Item x=new Item();x.id=UUID.randomUUID().toString();x.modelId=m.id;x.name=m.name;x.asset=m.asset;x.tier=m.tier;x.category=m.category;x.price=m.price;x.scooter=m.scooter;
         x.year=m.yearMin+RNG.nextInt(Math.max(1,m.yearMax-m.yearMin+1));x.mileage=m.kmMin+RNG.nextInt(Math.max(1,m.kmMax-m.kmMin+1));
         String[] cities=m.farEast?new String[]{"Владивосток","Хабаровск","Находка"}:new String[]{"Москва","Казань","Екатеринбург","Санкт-Петербург","Новосибирск","Уфа"};
-        x.city=cities[RNG.nextInt(cities.length)];x.boughtFrom=RNG.nextBoolean()?"дилер с пробегом":"частный владелец";
+        x.city=cities[RNG.nextInt(cities.length)];
+        boolean vehicle=m.category.equals("АВТОМОБИЛЬ")||m.category.equals("КАТЕР")||m.category.equals("ЯХТА");
+        x.boughtFrom=vehicle?(RNG.nextBoolean()?"дилер с пробегом":"частный владелец"):m.category.equals("КОМПЬЮТЕР")?"сборочная студия":"магазин техники";
         String destination=cities[RNG.nextInt(cities.length)];if(destination.equals(x.city))destination="Уфа";
-        String method=m.scooter?"курьерская доставка":m.farEast?"автовоз и железная дорога":"автовоз";
+        String method=m.category.equals("ЯХТА")||m.category.equals("КАТЕР")?"морская перевозка и доставка":m.category.equals("АВТОМОБИЛЬ")?(m.farEast?"автовоз и железная дорога":"автовоз"):"защищённая доставка";
         x.route=x.city+" → "+destination+" · "+method;
         return x;
     }
-    private static Item draw(Context c){
-        double roll=RNG.nextDouble();String tier=roll<.80?"ОБЫЧНЫЙ":roll<.98?"РЕДКИЙ":roll<.999?"ЭПИЧЕСКИЙ":"ЛЕГЕНДАРНЫЙ";
-        ArrayList<Model> pool=new ArrayList<>();for(Model m:MODELS)if(m.tier.equals(tier))pool.add(m);return makeItem(c,pool.get(RNG.nextInt(pool.size())));
+    private static double successChance(long bet){
+        if(bet<2_000_000L)return .06;
+        if(bet<5_000_000L)return .09;
+        if(bet<10_000_000L)return .12;
+        if(bet<20_000_000L)return .17;
+        if(bet<50_000_000L)return .23;
+        if(bet<100_000_000L)return .31;
+        return .38;
+    }
+    private static String successChanceLabel(long bet){return String.format(Locale.US,"%.0f%%",successChance(bet)*100);}
+    private static double ferrariChance(long bet){if(bet>13_000_000L)return 0;double progress=(double)(bet-MIN_BET)/Math.max(1L,(13_000_000L-MIN_BET));return .00008+Math.max(0,Math.min(1,progress))*.00052;}
+    private static String ferrariChanceLabel(long bet){double chance=ferrariChance(bet);return chance<=0?"недоступен":("1 из "+NumberFormat.getIntegerInstance(Locale.US).format(Math.round(1.0/chance)));}
+    private static double prizeWeight(Model m,long bet){
+        double tier=m.tier.equals("ОБЫЧНЫЙ")?1.0:m.tier.equals("РЕДКИЙ")?.18:m.tier.equals("ЭПИЧЕСКИЙ")?.025:.002;
+        if(m.price>=100_000_000L)tier*=.0005;
+        else if(m.tier.equals("ЭПИЧЕСКИЙ"))tier*=1.0+Math.min(4.0,bet/20_000_000.0)*.20;
+        else if(m.tier.equals("ЛЕГЕНДАРНЫЙ"))tier*=1.0+Math.min(4.0,bet/20_000_000.0)*.55;
+        return tier;
+    }
+    private static Model weightedPick(ArrayList<Model> pool,long bet){
+        double total=0;for(Model m:pool)total+=prizeWeight(m,bet);
+        if(total<=0)return pool.get(RNG.nextInt(pool.size()));double roll=RNG.nextDouble()*total;
+        for(Model m:pool){roll-=prizeWeight(m,bet);if(roll<=0)return m;}return pool.get(pool.size()-1);
+    }
+    private static Item draw(Context c,long bet){
+        // Вероятность приза дороже ставки растёт только по заранее видимым ступеням.
+        ArrayList<Model> profitable=new ArrayList<>(),loss=new ArrayList<>();Model ferrari=null;
+        for(Model m:MODELS){if(m.id.equals("ferrari")){ferrari=m;continue;}if(m.price>=bet)profitable.add(m);else loss.add(m);}
+        if(profitable.isEmpty())for(Model m:MODELS)if(m.id.equals("megayacht"))profitable.add(m);
+        if(loss.isEmpty())for(Model m:MODELS)if(m.price<bet)loss.add(m);
+        double ferrariOdds=ferrari==null?0:ferrariChance(bet);
+        double roll=RNG.nextDouble();
+        if(roll<ferrariOdds&&ferrari!=null)return makeItem(c,ferrari);
+        Model picked=roll<successChance(bet)?weightedPick(profitable,bet):weightedPick(loss,bet);
+        return makeItem(c,picked);
+    }
+    private static String itemCondition(Item item){
+        if(item.category.equals("АВТОМОБИЛЬ"))return item.year+" год · пробег "+String.format(Locale.US,"%,d",item.mileage)+" км";
+        if(item.category.equals("КАТЕР")||item.category.equals("ЯХТА"))return item.year+" год · наработка "+String.format(Locale.US,"%,d",item.mileage)+" моточасов";
+        if(item.category.equals("ВЕЛОСИПЕД")||item.category.equals("ЭЛЕКТРОСАМОКАТ"))return item.year+" год · пробег "+String.format(Locale.US,"%,d",item.mileage)+" км";
+        return item.year+" год · состояние проверено";
     }
     private static void renderLobby(Activity a,Wallet wallet,Dialog dialog,FrameLayout frame,long requestedBet){
         frame.removeAllViews();
@@ -157,15 +239,17 @@ public final class ContainersGame {
         }
         LinearLayout bottom=col(a);pad(a,bottom,17,14,17,18);bottom.setBackground(bg(a,new int[]{0xee07111b,0xf20b101d,0xf122122c},0xff7c4c9f));FrameLayout.LayoutParams btp=new FrameLayout.LayoutParams(-1,-2,Gravity.BOTTOM);frame.addView(bottom,btp);
         LinearLayout hud=panel(a,new int[]{0xe2183c54,0xe2231b37},0xff5ed5e4);TextView balance=text(a,balanceText(wallet),15,WHITE,true);addLine(hud,balance,0);TextView market=text(a,"Оценка приза зависит от модели, года и состояния · демо-рынок",10,MUTED,false);addLine(hud,market,4);addLine(bottom,hud,0);
-        final Item[] prizes=new Item[8];for(int i=0;i<8;i++)prizes[i]=draw(a);
         LinearLayout betPanel=panel(a,new int[]{0xec271333,0xec131b2b},0xffba57d8);TextView betLabel=text(a,"СТАВКА НА ОТКРЫТИЕ",11,0xfff0b2ff,true);betLabel.setGravity(Gravity.CENTER);addLine(betPanel,betLabel,0);
         TextView betValue=text(a,rub(bet[0]),26,WHITE,true);betValue.setGravity(Gravity.CENTER);addLine(betPanel,betValue,2);
         LinearLayout controls=row(a);TextView minus=action(a,"− 100 000",new int[]{0xff65314f,0xff3f2343},0xffad5dba,()->{});TextView plus=action(a,"+ 100 000",new int[]{0xff65314f,0xff3f2343},0xffad5dba,()->{});controls.addView(minus,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams pl=new LinearLayout.LayoutParams(0,-2,1);pl.leftMargin=dp(a,8);controls.addView(plus,pl);addLine(betPanel,controls,6);
-        minus.setOnClickListener(v->{bet[0]=Math.max(MIN_BET,bet[0]-BET_STEP);betValue.setText(rub(bet[0]));});plus.setOnClickListener(v->{bet[0]=Math.min(MAX_BET,bet[0]+BET_STEP);betValue.setText(rub(bet[0]));});
-        TextView hint=text(a,"МИНИМУМ 900 000 ₽  ·  СЛЕДУЮЩЕЕ ОТКРЫТИЕ +100 000 ₽",10,MUTED,true);hint.setGravity(Gravity.CENTER);addLine(betPanel,hint,6);addLine(bottom,betPanel,9);
+        TextView hint=text(a,"МИНИМУМ 900 000 ₽  ·  СЛЕДУЮЩЕЕ ОТКРЫТИЕ +100 000 ₽",10,MUTED,true);hint.setGravity(Gravity.CENTER);addLine(betPanel,hint,6);
+        TextView odds=text(a,"ШАНС ПРИЗА ДОРОЖЕ СТАВКИ: "+successChanceLabel(bet[0])+"  ·  Ferrari 458: "+ferrariChanceLabel(bet[0]),10,CYAN,true);odds.setGravity(Gravity.CENTER);addLine(betPanel,odds,5);addLine(bottom,betPanel,9);
+        Runnable refreshOdds=()->odds.setText("ШАНС ПРИЗА ДОРОЖЕ СТАВКИ: "+successChanceLabel(bet[0])+"  ·  Ferrari 458: "+ferrariChanceLabel(bet[0]));
+        minus.setOnClickListener(v->{bet[0]=Math.max(MIN_BET,bet[0]-BET_STEP);betValue.setText(rub(bet[0]));refreshOdds.run();});plus.setOnClickListener(v->{bet[0]=Math.min(MAX_BET,bet[0]+BET_STEP);betValue.setText(rub(bet[0]));refreshOdds.run();});
+        refreshOdds.run();
         TextView open=action(a,"✦  ВЫБРАТЬ И ОТКРЫТЬ КОНТЕЙНЕР  ✦",new int[]{0xffef3155,0xffb50e40,0xff5b1746},GOLD,()->{});addLine(bottom,open,9);
-        TextView foot=text(a,"СНЕГОПАД В ПРЯМОМ ЭФИРЕ · ВСЕ ОПЕРАЦИИ ДЕМО",9,MUTED,true);foot.setGravity(Gravity.CENTER);addLine(bottom,foot,8);
-        open.setOnClickListener(v->{if(selected[0]<0){Toast.makeText(a,"Нажми на один из восьми контейнеров",Toast.LENGTH_SHORT).show();return;}if(wallet.balance()<bet[0]||!wallet.charge(bet[0])){Toast.makeText(a,"На балансе не хватает на эту ставку",Toast.LENGTH_SHORT).show();return;}a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putLong("last_bet",bet[0]).apply();long next=Math.min(MAX_BET,bet[0]+BET_STEP);a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putLong("last_bet",next).apply();showReveal(a,wallet,dialog,frame,prizes[selected[0]],bet[0],selected[0]);});
+        TextView foot=text(a,"ЧЕСТНЫЕ ДЕМО-ШАНСЫ · ВИРТУАЛЬНЫЕ ЦЕНЫ И ВЫИГРЫШИ",9,MUTED,true);foot.setGravity(Gravity.CENTER);addLine(bottom,foot,8);
+        open.setOnClickListener(v->{if(selected[0]<0){Toast.makeText(a,"Нажми на один из восьми контейнеров",Toast.LENGTH_SHORT).show();return;}if(wallet.balance()<bet[0]||!wallet.charge(bet[0])){Toast.makeText(a,"На балансе не хватает на эту ставку",Toast.LENGTH_SHORT).show();return;}a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putLong("last_bet",bet[0]).apply();long next=Math.min(MAX_BET,bet[0]+BET_STEP);a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).edit().putLong("last_bet",next).apply();showReveal(a,wallet,dialog,frame,draw(a,bet[0]),bet[0],selected[0]);});
     }
     private static ImageView stageImage(Context a){ImageView v=new ImageView(a);int hour=java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);v.setImageResource(hour>=7&&hour<19?R.drawable.containers_rooftop_day_bg:R.drawable.containers_rooftop_bg);v.setScaleType(ImageView.ScaleType.CENTER_CROP);return v;}
     private static final class BrandingView extends View{private final android.graphics.Paint p=new android.graphics.Paint(3);BrandingView(Context c){super(c);setLayerType(View.LAYER_TYPE_HARDWARE,null);}protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),y=h*.347f,x=w*.035f,pw=w*.93f,ph=dp(getContext(),48);android.graphics.Path spray=new android.graphics.Path();spray.moveTo(x,y-ph*.52f);spray.lineTo(x+pw*.08f,y-ph*.44f);spray.lineTo(x+pw*.24f,y-ph*.55f);spray.lineTo(x+pw*.48f,y-ph*.42f);spray.lineTo(x+pw*.72f,y-ph*.52f);spray.lineTo(x+pw,y-ph*.40f);spray.lineTo(x+pw,y+ph*.43f);spray.lineTo(x+pw*.77f,y+ph*.54f);spray.lineTo(x+pw*.49f,y+ph*.42f);spray.lineTo(x+pw*.23f,y+ph*.52f);spray.lineTo(x,y+ph*.40f);spray.close();p.setColor(0x9e130c1b);p.setStyle(android.graphics.Paint.Style.FILL);c.drawPath(spray,p);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(getContext(),2));p.setColor(0xffffb947);c.drawPath(spray,p);android.graphics.Path streak=new android.graphics.Path();streak.moveTo(x+dp(getContext(),3),y+ph*.36f);streak.cubicTo(w*.25f,y+ph*.58f,w*.72f,y+ph*.20f,x+pw-dp(getContext(),3),y+ph*.38f);p.setStrokeWidth(dp(getContext(),3));p.setColor(0xffe83477);c.drawPath(streak,p);android.graphics.Path cyan=new android.graphics.Path();cyan.moveTo(x+dp(getContext(),3),y-ph*.36f);cyan.cubicTo(w*.35f,y-ph*.62f,w*.65f,y-ph*.10f,x+pw-dp(getContext(),3),y-ph*.31f);p.setStrokeWidth(dp(getContext(),2));p.setColor(0xff65e7f2);c.drawPath(cyan,p);p.setStyle(android.graphics.Paint.Style.FILL);p.setTextAlign(android.graphics.Paint.Align.CENTER);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextSize(dp(getContext(),20));p.setShadowLayer(dp(getContext(),6),0,0,0xfffc8b42);p.setColor(Color.WHITE);c.drawText("ЖУХЛЫЙ БАНК",w*.53f,y+dp(getContext(),7),p);p.clearShadowLayer();p.setTextSize(dp(getContext(),34));p.setColor(0xffffd66f);c.drawText("Ж",w*.17f,y+dp(getContext(),11),p);p.setTextSize(dp(getContext(),5));p.setColor(0xffffdc72);Random r=new Random(8);for(int i=0;i<36;i++){float sx=x+r.nextFloat()*pw,sy=y-ph*.65f+r.nextFloat()*ph*1.3f;c.drawCircle(sx,sy,dp(getContext(),i%4==0?1:0.6f),p);}p.clearShadowLayer();p.setStyle(android.graphics.Paint.Style.FILL);}}
@@ -191,21 +275,21 @@ public final class ContainersGame {
         DoorLeafView left=new DoorLeafView(a,true),right=new DoorLeafView(a,false);doors.addView(left,new LinearLayout.LayoutParams(0,-1,1));LinearLayout.LayoutParams rightLp=new LinearLayout.LayoutParams(0,-1,1);rightLp.leftMargin=dp(a,3);doors.addView(right,rightLp);
         TextView lock=text(a,"Ж",20,GOLD,true);lock.setGravity(Gravity.CENTER);GradientDrawable lockBg=bg(a,new int[]{0xffa51b36,0xff5d1530},0xffffd66f);lock.setBackground(lockBg);FrameLayout.LayoutParams locklp=new FrameLayout.LayoutParams(dp(a,36),dp(a,36),Gravity.CENTER);container.addView(lock,locklp);
         LinearLayout carCard=col(a);carCard.setGravity(Gravity.CENTER);carCard.setBackground(bg(a,new int[]{0xb90a1721,0xcf111827,0xe90d101a},0xffffd16d));carCard.setElevation(dp(a,14));FrameLayout.LayoutParams carCardLp=new FrameLayout.LayoutParams(dp(a,286),dp(a,166),Gravity.BOTTOM|Gravity.CENTER_HORIZONTAL);carCardLp.bottomMargin=dp(a,7);scene.addView(carCard,carCardLp);carCard.setAlpha(0f);carCard.setScaleX(.68f);carCard.setScaleY(.68f);carCard.setTranslationY(dp(a,85));
-        ImageView car=image(a,prize.asset,270,140);car.setBackgroundColor(Color.TRANSPARENT);car.setScaleType(ImageView.ScaleType.FIT_CENTER);pad(a,car,12,8,12,5);carCard.addView(car,new LinearLayout.LayoutParams(-1,0,1));TextView carTag=text(a,"ПРИЗ ВЫЕЗЖАЕТ НА ПЛОЩАДКУ",9,CYAN,true);carTag.setGravity(Gravity.CENTER);addLine(carCard,carTag,0);
+        ImageView car=image(a,prize.asset,270,140);car.setBackgroundColor(Color.TRANSPARENT);car.setScaleType(ImageView.ScaleType.FIT_CENTER);pad(a,car,12,8,12,5);carCard.addView(car,new LinearLayout.LayoutParams(-1,0,1));TextView carTag=text(a,"ПРИЗ ПОЯВЛЯЕТСЯ НА ПЛОЩАДКЕ",9,CYAN,true);carTag.setGravity(Gravity.CENTER);addLine(carCard,carTag,0);
         HeadlightView headlights=new HeadlightView(a);headlights.setAlpha(0f);scene.addView(headlights,new FrameLayout.LayoutParams(-1,-1));
         LinearLayout bottom=col(a);pad(a,bottom,14,10,14,12);bottom.setBackground(bg(a,new int[]{0xf1141b2b,0xf3221427},0xffffcd68));
         TextView name=text(a,prize.name,20,WHITE,true);name.setGravity(Gravity.CENTER);name.setAlpha(0f);addLine(bottom,name,0);
-        TextView classLabel=text(a,prize.tier+"  ·  ОЦЕНКА "+rub(prize.price),13,GOLD,true);classLabel.setGravity(Gravity.CENTER);classLabel.setAlpha(0f);addLine(bottom,classLabel,2);
+        TextView classLabel=text(a,prize.category+" · "+prize.tier+"  ·  ОЦЕНКА "+rub(prize.price),13,GOLD,true);classLabel.setGravity(Gravity.CENTER);classLabel.setAlpha(0f);addLine(bottom,classLabel,2);
         long net=prize.price-bet;String outcome=net>=0?"ДЕМО-ОЦЕНКА: +"+rub(net):"ДЕМО-ОЦЕНКА: −"+rub(-net);TextView profit=text(a,outcome,12,net>=0?0xff61e4bc:0xffff7082,true);profit.setGravity(Gravity.CENTER);profit.setAlpha(0f);addLine(bottom,profit,2);
-        TextView details=text(a,prize.year+" год  ·  пробег "+String.format(Locale.US,"%,d",prize.mileage)+" км",11,WHITE,false);details.setGravity(Gravity.CENTER);details.setAlpha(0f);addLine(bottom,details,3);
+        TextView details=text(a,itemCondition(prize),11,WHITE,false);details.setGravity(Gravity.CENTER);details.setAlpha(0f);addLine(bottom,details,3);
         TextView history=text(a,"Куплен: "+prize.city+", "+prize.boughtFrom+"\nМаршрут: "+prize.route,10,MUTED,false);history.setGravity(Gravity.CENTER);history.setAlpha(0f);addLine(bottom,history,3);
-        LinearLayout actions=row(a);TextView sell=action(a,"ПРОДАТЬ БАНКУ  ·  "+rub(prize.price),new int[]{0xffffd974,0xffd58a32},0xffffedaa,()->{});TextView keep=action(a,"ОСТАВИТЬ В ГАРАЖЕ",new int[]{0xff0d8493,0xff16495d},0xff71f3ff,()->{});actions.addView(sell,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams klp=new LinearLayout.LayoutParams(0,-2,1);klp.leftMargin=dp(a,7);actions.addView(keep,klp);actions.setAlpha(0f);addLine(bottom,actions,6);
+        LinearLayout actions=row(a);TextView sell=action(a,"ПРОДАТЬ БАНКУ  ·  "+rub(prize.price),new int[]{0xffffd974,0xffd58a32},0xffffedaa,()->{});TextView keep=action(a,"СОХРАНИТЬ В ИНВЕНТАРЕ",new int[]{0xff0d8493,0xff16495d},0xff71f3ff,()->{});actions.addView(sell,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams klp=new LinearLayout.LayoutParams(0,-2,1);klp.leftMargin=dp(a,7);actions.addView(keep,klp);actions.setAlpha(0f);addLine(bottom,actions,6);
         TextView next=action(a,"СЛЕДУЮЩЕЕ ОТКРЫТИЕ  ·  "+rub(Math.min(MAX_BET,bet+BET_STEP)),new int[]{0xff8a1b47,0xff411b44},0xffd184dc,()->{});next.setAlpha(0f);addLine(bottom,next,5);TextView close=text(a,"Закрыть",11,MUTED,false);close.setGravity(Gravity.CENTER);close.setAlpha(0f);addLine(bottom,close,2);layout.addView(bottom,new LinearLayout.LayoutParams(-1,-2));
         left.setTranslationX(0);right.setTranslationX(0);left.animate().translationX(-dp(a,152)).rotationY(-52).setStartDelay(620).setDuration(720).setInterpolator(new AccelerateDecelerateInterpolator()).start();right.animate().translationX(dp(a,152)).rotationY(52).setStartDelay(620).setDuration(720).setInterpolator(new AccelerateDecelerateInterpolator()).start();lock.animate().alpha(0f).setStartDelay(580).setDuration(180).start();
         new Handler(Looper.getMainLooper()).postDelayed(()->{revealTitle.setText("ФАРЫ ВКЛЮЧАЮТСЯ");beams.animate().alpha(.92f).setDuration(350).start();headlights.animate().alpha(1f).setDuration(520).start();},520);
         new Handler(Looper.getMainLooper()).postDelayed(()->{revealTitle.setText("ВЫПАЛ ПРИЗ");carCard.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0).setDuration(760).setInterpolator(new AccelerateDecelerateInterpolator()).start();name.animate().alpha(1f).setDuration(330).start();classLabel.animate().alpha(1f).setDuration(330).start();profit.animate().alpha(1f).setDuration(330).start();details.animate().alpha(1f).setDuration(330).start();history.animate().alpha(1f).setDuration(330).start();actions.animate().alpha(1f).setDuration(330).start();next.animate().alpha(1f).setDuration(330).start();close.animate().alpha(1f).setDuration(330).start();},1300);
-        final boolean[] resolved={false};sell.setOnClickListener(v->{if(resolved[0])return;resolved[0]=true;wallet.credit(prize.price);Toast.makeText(a,"Продано банку за "+rub(prize.price),Toast.LENGTH_LONG).show();sell.setText("ПРОДАНО");sell.setEnabled(false);keep.setEnabled(false);});keep.setOnClickListener(v->{if(resolved[0])return;resolved[0]=true;saveItem(a,prize);Toast.makeText(a,"Сохранено в гараже профиля",Toast.LENGTH_LONG).show();keep.setText("В ГАРАЖЕ");sell.setEnabled(false);keep.setEnabled(false);});next.setOnClickListener(v->{if(!resolved[0]){new AlertDialog.Builder(a).setTitle("Реши судьбу приза").setMessage("Сначала продай машину банку или сохрани её в гараже.").setPositiveButton("Понятно",null).show();return;}long saved=a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",Math.min(MAX_BET,bet+BET_STEP));renderLobby(a,wallet,dialog,frame,Math.min(MAX_BET,Math.max(MIN_BET,saved)));});close.setOnClickListener(v->dialog.dismiss());
-        String announcement="Выпал приз: "+prize.name+", "+prize.year+" год, пробег "+String.format(Locale.US,"%,d",prize.mileage)+" километров. История: куплен в городе "+prize.city+", "+prize.boughtFrom+". "+prize.route+". Банк предлагает продать за "+rub(prize.price)+".";
+        final boolean[] resolved={false};sell.setOnClickListener(v->{if(resolved[0])return;resolved[0]=true;wallet.credit(prize.price);Toast.makeText(a,"Продано банку за "+rub(prize.price),Toast.LENGTH_LONG).show();sell.setText("ПРОДАНО");sell.setEnabled(false);keep.setEnabled(false);});keep.setOnClickListener(v->{if(resolved[0])return;resolved[0]=true;saveItem(a,prize);Toast.makeText(a,"Приз сохранён в профиле",Toast.LENGTH_LONG).show();keep.setText("В ИНВЕНТАРЕ");sell.setEnabled(false);keep.setEnabled(false);});next.setOnClickListener(v->{if(!resolved[0]){new AlertDialog.Builder(a).setTitle("Реши судьбу приза").setMessage("Сначала продай приз банку или сохрани его в инвентаре.").setPositiveButton("Понятно",null).show();return;}long saved=a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",Math.min(MAX_BET,bet+BET_STEP));renderLobby(a,wallet,dialog,frame,Math.min(MAX_BET,Math.max(MIN_BET,saved)));});close.setOnClickListener(v->dialog.dismiss());
+        String announcement="Выпал приз: "+prize.name+". "+itemCondition(prize)+". История: "+prize.boughtFrom+" в городе "+prize.city+". "+prize.route+". Банк предлагает продать за "+rub(prize.price)+".";
         new Handler(Looper.getMainLooper()).postDelayed(()->announcePrize(a,announcement),2500);
     }
     private static final class ContainerFrameView extends View{private final android.graphics.Paint p=new android.graphics.Paint(3);ContainerFrameView(Context c){super(c);}protected void onDraw(android.graphics.Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),d=getResources().getDisplayMetrics().density;p.setShader(new android.graphics.LinearGradient(0,0,w,h,new int[]{0xff9a2728,0xff541723,0xff231728},null,android.graphics.Shader.TileMode.CLAMP));c.drawRoundRect(0,0,w,h,dp(getContext(),8),dp(getContext(),8),p);p.setShader(null);p.setColor(0xffffd16d);p.setStyle(android.graphics.Paint.Style.STROKE);p.setStrokeWidth(dp(getContext(),3));c.drawRoundRect(dp(getContext(),3),dp(getContext(),3),w-dp(getContext(),3),h-dp(getContext(),3),dp(getContext(),6),dp(getContext(),6),p);p.setStyle(android.graphics.Paint.Style.FILL);p.setColor(0xffe8eef4);c.drawRoundRect(dp(getContext(),5),0,w-dp(getContext(),5),dp(getContext(),9),dp(getContext(),5),dp(getContext(),5),p);}}
@@ -219,8 +303,8 @@ public final class ContainersGame {
     private static void saveItem(Context c,Item item){JSONArray a=readInventory(c);a.put(item.json());writeInventory(c,a);}
     private static void removeItem(Context c,String id){JSONArray a=readInventory(c),b=new JSONArray();for(int i=0;i<a.length();i++){JSONObject j=a.optJSONObject(i);if(j!=null&&!id.equals(j.optString("id")))b.put(j);}writeInventory(c,b);}
     public static void showInventory(Activity a,Wallet wallet){
-        Dialog d=new Dialog(a,android.R.style.Theme_Material_NoActionBar_Fullscreen);Window w=d.getWindow();LinearLayout root=col(a);root.setBackgroundColor(BG);pad(a,root,18,24,18,20);ScrollView sc=new ScrollView(a);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));LinearLayout list=col(a);sc.addView(list);TextView back=text(a,"‹  ПРОФИЛЬ",15,CYAN,true);back.setOnClickListener(v->d.dismiss());addLine(list,back,0);TextView title=text(a,"МОЙ ГАРАЖ",24,GOLD,true);title.setGravity(Gravity.CENTER);addLine(list,title,4);TextView sub=text(a,"Транспортные призы из «Жухлых контейнеров»",13,MUTED,false);sub.setGravity(Gravity.CENTER);addLine(list,sub,4);TextView balance=text(a,balanceText(wallet),15,WHITE,true);addLine(list,balance,16);
-        JSONArray data=readInventory(a);if(data.length()==0){LinearLayout empty=panel(a,new int[]{0xff172c3c,0xff26152b},0xff60d5e5);TextView t=text(a,"Гараж пока пуст. Открой контейнер и оставь приз себе.",15,WHITE,false);t.setGravity(Gravity.CENTER);addLine(empty,t,4);addLine(list,empty,14);}else{for(int i=data.length()-1;i>=0;i--){JSONObject j=data.optJSONObject(i);if(j==null)continue;Item item=Item.from(j);LinearLayout p=panel(a,new int[]{0xff172c3c,0xff22172f},0xff45baca);LinearLayout r=row(a);ImageView car=image(a,item.asset,116,88);r.addView(car,new LinearLayout.LayoutParams(dp(a,116),dp(a,88)));LinearLayout info=col(a);pad(a,info,10,0,0,0);TextView nm=text(a,item.name,16,WHITE,true);addLine(info,nm,0);addLine(info,text(a,item.year+" · "+String.format(Locale.US,"%,d",item.mileage)+" км",12,CYAN,false),4);addLine(info,text(a,"Оценка "+rub(item.price),14,GOLD,true),4);r.addView(info,new LinearLayout.LayoutParams(0,-2,1));addLine(p,r,0);addLine(p,text(a,"Куплен: "+item.city+", "+item.boughtFrom,11,MUTED,false),9);addLine(p,text(a,"Маршрут: "+item.route,11,MUTED,false),4);TextView sell=action(a,"ПРОДАТЬ БАНКУ  ·  "+rub(item.price),new int[]{0xffffd974,0xffd58a32},0xffffedaa,()->{});addLine(p,sell,10);sell.setOnClickListener(v->new AlertDialog.Builder(a).setTitle("Продать транспорт?").setMessage(item.name+" будет продан банку за "+rub(item.price)+".\nПрибыль/убыток относительно ставки будет "+(item.price>=a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",MIN_BET)?"плюс ":"минус ")+rub(Math.abs(item.price-a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",MIN_BET)))+".").setNegativeButton("Оставить",null).setPositiveButton("Продать",(dialog,which)->{removeItem(a,item.id);wallet.credit(item.price);renderInventory(a,wallet,d,root);}).show());addLine(list,p,12);}}
+        Dialog d=new Dialog(a,android.R.style.Theme_Material_NoActionBar_Fullscreen);Window w=d.getWindow();LinearLayout root=col(a);root.setBackgroundColor(BG);pad(a,root,18,24,18,20);ScrollView sc=new ScrollView(a);root.addView(sc,new LinearLayout.LayoutParams(-1,0,1));LinearLayout list=col(a);sc.addView(list);TextView back=text(a,"‹  ПРОФИЛЬ",15,CYAN,true);back.setOnClickListener(v->d.dismiss());addLine(list,back,0);TextView title=text(a,"МОИ ПРИЗЫ",24,GOLD,true);title.setGravity(Gravity.CENTER);addLine(list,title,4);TextView sub=text(a,"Транспорт и техника из «Жухлых контейнеров»",13,MUTED,false);sub.setGravity(Gravity.CENTER);addLine(list,sub,4);TextView balance=text(a,balanceText(wallet),15,WHITE,true);addLine(list,balance,16);
+        JSONArray data=readInventory(a);if(data.length()==0){LinearLayout empty=panel(a,new int[]{0xff172c3c,0xff26152b},0xff60d5e5);TextView t=text(a,"Инвентарь пока пуст. Открой контейнер и сохрани выпавший приз.",15,WHITE,false);t.setGravity(Gravity.CENTER);addLine(empty,t,4);addLine(list,empty,14);}else{for(int i=data.length()-1;i>=0;i--){JSONObject j=data.optJSONObject(i);if(j==null)continue;Item item=Item.from(j);LinearLayout p=panel(a,new int[]{0xff172c3c,0xff22172f},0xff45baca);LinearLayout r=row(a);ImageView car=image(a,item.asset,116,88);car.setScaleType(ImageView.ScaleType.FIT_CENTER);r.addView(car,new LinearLayout.LayoutParams(dp(a,116),dp(a,88)));LinearLayout info=col(a);pad(a,info,10,0,0,0);TextView nm=text(a,item.name,16,WHITE,true);addLine(info,nm,0);addLine(info,text(a,item.category+" · "+itemCondition(item),12,CYAN,false),4);addLine(info,text(a,"Оценка "+rub(item.price),14,GOLD,true),4);r.addView(info,new LinearLayout.LayoutParams(0,-2,1));addLine(p,r,0);addLine(p,text(a,"Куплен: "+item.city+", "+item.boughtFrom,11,MUTED,false),9);addLine(p,text(a,"Маршрут: "+item.route,11,MUTED,false),4);TextView sell=action(a,"ПРОДАТЬ БАНКУ  ·  "+rub(item.price),new int[]{0xffffd974,0xffd58a32},0xffffedaa,()->{});addLine(p,sell,10);sell.setOnClickListener(v->new AlertDialog.Builder(a).setTitle("Продать приз?").setMessage(item.name+" будет продан банку за "+rub(item.price)+".\nПрибыль/убыток относительно ставки будет "+(item.price>=a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",MIN_BET)?"плюс ":"минус ")+rub(Math.abs(item.price-a.getSharedPreferences(PREFS,Context.MODE_PRIVATE).getLong("last_bet",MIN_BET)))+".").setNegativeButton("Оставить",null).setPositiveButton("Продать",(dialog,which)->{removeItem(a,item.id);wallet.credit(item.price);renderInventory(a,wallet,d,root);}).show());addLine(list,p,12);}}
         TextView note=text(a,"Демо-инвентарь хранится локально на устройстве. История покупки и перевозки создана для игры, это не реальная VIN-проверка.",11,MUTED,false);addLine(root,note,10);d.setContentView(root);if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);w.setLayout(-1,-1);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);}d.show();if(w!=null)w.setLayout(-1,-1);
     }
     private static void renderInventory(Activity a,Wallet wallet,Dialog d,LinearLayout root){d.dismiss();showInventory(a,wallet);}
