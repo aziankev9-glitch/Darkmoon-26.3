@@ -58,11 +58,15 @@ public final class ContainersGame {
         final long price;
         final int yearMin, yearMax, kmMin, kmMax;
         final boolean scooter, farEast;
+        final String defaultTuning, defaultVinyl;
         Model(String id,String name,String asset,long price,String tier,int yearMin,int yearMax,int kmMin,int kmMax,boolean scooter,boolean farEast){
-            this(id,name,asset,price,tier,scooter?"ЭЛЕКТРОСАМОКАТ":"АВТОМОБИЛЬ",yearMin,yearMax,kmMin,kmMax,scooter,farEast);
+            this(id,name,asset,price,tier,scooter?"ЭЛЕКТРОСАМОКАТ":"АВТОМОБИЛЬ",yearMin,yearMax,kmMin,kmMax,scooter,farEast,"","");
         }
         Model(String id,String name,String asset,long price,String tier,String category,int yearMin,int yearMax,int kmMin,int kmMax,boolean scooter,boolean farEast){
-            this.id=id;this.name=name;this.asset=asset;this.price=price;this.tier=tier;this.category=category;this.yearMin=yearMin;this.yearMax=yearMax;this.kmMin=kmMin;this.kmMax=kmMax;this.scooter=scooter;this.farEast=farEast;
+            this(id,name,asset,price,tier,category,yearMin,yearMax,kmMin,kmMax,scooter,farEast,"","");
+        }
+        Model(String id,String name,String asset,long price,String tier,String category,int yearMin,int yearMax,int kmMin,int kmMax,boolean scooter,boolean farEast,String defaultTuning,String defaultVinyl){
+            this.id=id;this.name=name;this.asset=asset;this.price=price;this.tier=tier;this.category=category;this.yearMin=yearMin;this.yearMax=yearMax;this.kmMin=kmMin;this.kmMax=kmMax;this.scooter=scooter;this.farEast=farEast;this.defaultTuning=defaultTuning;this.defaultVinyl=defaultVinyl;
         }
     }
     private static final Model[] MODELS={
@@ -125,7 +129,29 @@ public final class ContainersGame {
         new Model("iphone17pro","iPhone 17 Pro", "prize_phone",145_000,"РЕДКИЙ","СМАРТФОН",2025,2026,0,0,false,false),
         new Model("iphone17promax","iPhone 17 Pro Max", "prize_phone",168_000,"РЕДКИЙ","СМАРТФОН",2025,2026,0,0,false,false),
         new Model("iphone18pro","iPhone 18 Pro", "prize_phone",190_000,"ЭПИЧЕСКИЙ","СМАРТФОН",2026,2026,0,0,false,false),
-        new Model("iphone18promax","iPhone 18 Pro Max", "prize_phone",220_000,"ЭПИЧЕСКИЙ","СМАРТФОН",2026,2026,0,0,false,false)
+        new Model("iphone18promax","iPhone 18 Pro Max", "prize_phone",220_000,"ЭПИЧЕСКИЙ","СМАРТФОН",2026,2026,0,0,false,false),
+        new Model("porsche911","Porsche 911 Carrera 4S","car_porsche_911",19_000_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2018,2025,5_000,75_000,false,true),
+        new Model("porschecayenne","Porsche Cayenne Turbo","car_porsche_cayenne",10_500_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2018,2025,15_000,105_000,false,true),
+        new Model("hummerh2","Hummer H2","car_hummer_h2",6_000_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2005,2009,75_000,220_000,false,false),
+        new Model("mclaren720s","McLaren 720S","car_mclaren_720s",35_000_000,"ЛЕГЕНДАРНЫЙ","АВТОМОБИЛЬ",2018,2023,2_000,35_000,false,false),
+        new Model("hellcat","Dodge Challenger SRT Hellcat","car_dodge_hellcat",10_000_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2015,2023,10_000,85_000,false,false),
+        new Model("daytonasp3","Ferrari Daytona SP3","car_ferrari_daytona",260_000_000,"ЛЕГЕНДАРНЫЙ","АВТОМОБИЛЬ",2022,2026,100,2_000,false,false),
+        new Model("fordraptor","Ford F-150 Raptor","car_ford_raptor",13_000_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2018,2025,10_000,100_000,false,false),
+        new Model("fordfocus","Ford Focus","car_ford_focus",1_600_000,"РЕДКИЙ","АВТОМОБИЛЬ",2018,2025,20_000,160_000,false,false),
+        new Model("toyotatundra","Toyota Tundra","car_toyota_tundra",11_000_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2019,2025,10_000,95_000,false,true),
+        new Model("bmwx5","BMW X5","car_bmw_x5",9_000_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2018,2024,20_000,130_000,false,false),
+        new Model("grantasport","LADA Granta Sport · обвес","car_granta_sport",1_500_000,"РЕДКИЙ","АВТОМОБИЛЬ",2020,2025,5_000,90_000,false,false,"Обвес Stage 1","Без винила"),
+        new Model("vaz2109tuned","ВАЗ-2109 · обвес","car_vaz_2109_tuned",270_000,"РЕДКИЙ","АВТОМОБИЛЬ",1987,2004,90_000,260_000,false,false,"Обвес Stage 1","Без винила"),
+        new Model("cybertruck","Tesla Cybertruck","car_tesla_cybertruck",18_000_000,"ЛЕГЕНДАРНЫЙ","АВТОМОБИЛЬ",2024,2026,500,18_000,false,false),
+        new Model("supratuned","Toyota Supra · widebody","car_toyota_supra_tuned",9_500_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2020,2025,5_000,65_000,false,true,"Обвес Stage 2","Рубиновая линия"),
+        new Model("vestasport","LADA Vesta Sport · обвес","car_vesta_sport",2_400_000,"РЕДКИЙ","АВТОМОБИЛЬ",2020,2025,5_000,90_000,false,false,"Обвес Stage 1","Без винила"),
+        new Model("m3g80","BMW M3 G80 · градиентный обвес","car_bmw_m3_g80",14_500_000,"ЛЕГЕНДАРНЫЙ","АВТОМОБИЛЬ",2021,2025,3_000,55_000,false,false,"Обвес Stage 2","Градиент синий → фуксия"),
+        new Model("eclipse_neon","Mitsubishi Eclipse · Neon Kit","car_mitsubishi_eclipse",1_900_000,"РЕДКИЙ","АВТОМОБИЛЬ",1995,2005,70_000,210_000,false,true,"Обвес Stage 2","Неоновый циан"),
+        new Model("mazdarx7","Mazda RX-7 FD · обвес","car_mazda_rx7",7_500_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",1992,2002,35_000,145_000,false,true,"Обвес Stage 2","Рубиновая линия"),
+        new Model("e46gtr","BMW M3 E46 GTR · подсветка","car_bmw_e46_gtr",18_000_000,"ЛЕГЕНДАРНЫЙ","АВТОМОБИЛЬ",2001,2006,8_000,65_000,false,false,"Обвес Stage 2","Фиолетовый неон"),
+        new Model("civic_coupe","Honda Civic Coupe · Neon Kit","car_honda_civic_coupe",2_300_000,"РЕДКИЙ","АВТОМОБИЛЬ",1998,2020,35_000,180_000,false,true,"Обвес Stage 1","Неоновый циан"),
+        new Model("huracan_vinyl","Lamborghini Huracán · Vice Vinyl","car_huracan_vinyl",22_000_000,"ЛЕГЕНДАРНЫЙ","АВТОМОБИЛЬ",2018,2025,2_000,35_000,false,false,"Обвес Stage 2","Vice City · рубин и циан"),
+        new Model("niva_sport","LADA Niva Sport · Black Kit","car_niva_sport",3_200_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2024,2026,500,25_000,false,false,"Обвес Stage 1","Чёрный спорт · красный акцент")
     };
     private static final class Item {
         String id,modelId,name,asset,tier,category,city,route,boughtFrom,tuning,vinyl;
@@ -164,7 +190,7 @@ public final class ContainersGame {
     }
     private static Item makeItem(Context c,Model m){
         Item x=new Item();x.id=UUID.randomUUID().toString();x.modelId=m.id;x.name=m.name;x.asset=m.asset;x.tier=m.tier;x.category=m.category;x.price=m.price;x.scooter=m.scooter;x.tuning="Заводской";x.vinyl="Без винила";
-        if(m.category.equals("АВТОМОБИЛЬ")){double style=RNG.nextDouble();if(style<.08){x.tuning="Обвес Stage 2";String[] vinyls={"Неон-жёлтый", "Рубиновая линия", "Кибер-циан", "Жухлый VIP"};x.vinyl=vinyls[RNG.nextInt(vinyls.length)];}else if(style<.30){x.tuning="Обвес Stage 1";}}
+        if(m.category.equals("АВТОМОБИЛЬ")){if(!m.defaultTuning.isEmpty()){x.tuning=m.defaultTuning;x.vinyl=m.defaultVinyl;}else{double style=RNG.nextDouble();if(style<.08){x.tuning="Обвес Stage 2";String[] vinyls={"Неон-жёлтый", "Рубиновая линия", "Кибер-циан", "Жухлый VIP"};x.vinyl=vinyls[RNG.nextInt(vinyls.length)];}else if(style<.30){x.tuning="Обвес Stage 1";}}}
         x.year=m.yearMin+RNG.nextInt(Math.max(1,m.yearMax-m.yearMin+1));x.mileage=m.kmMin+RNG.nextInt(Math.max(1,m.kmMax-m.kmMin+1));
         String[] cities=m.farEast?new String[]{"Владивосток","Хабаровск","Находка"}:new String[]{"Москва","Казань","Екатеринбург","Санкт-Петербург","Новосибирск","Уфа"};
         x.city=cities[RNG.nextInt(cities.length)];
