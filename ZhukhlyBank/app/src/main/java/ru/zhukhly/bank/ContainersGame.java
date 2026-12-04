@@ -154,6 +154,7 @@ public final class ContainersGame {
         new Model("niva_sport","LADA Niva Sport · Black Kit","car_niva_sport",3_200_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2024,2026,500,25_000,false,false,"Обвес Stage 1","Чёрный спорт · красный акцент"),
         new Model("temerario","Lamborghini Temerario · матовый оранжевый","car_lamborghini_temerario",50_000_000,"ЛЕГЕНДАРНЫЙ","АВТОМОБИЛЬ",2025,2026,100,8_000,false,false),
         new Model("evo9","Mitsubishi Lancer Evolution IX · красный обвес","car_lancer_evo9",2_800_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2005,2007,55_000,160_000,false,true,"Обвес Stage 2","Красный ралли"),
+        new Model("ferrari_f40","Ferrari F40 · красный","car_ferrari_f40",180_000_000,"ЛЕГЕНДАРНЫЙ","АВТОМОБИЛЬ",1987,1992,2_000,35_000,false,false),
         new Model("w124","Mercedes-Benz W124 · чёрный обвес","car_mercedes_w124",1_600_000,"РЕДКИЙ","АВТОМОБИЛЬ",1989,1996,80_000,240_000,false,false,"Обвес Stage 1","Чёрный классик"),
         new Model("audi_rs7","Audi RS 7 Sportback · обвес","car_audi_rs7",11_000_000,"ЭПИЧЕСКИЙ","АВТОМОБИЛЬ",2018,2025,8_000,90_000,false,false,"Обвес Stage 1","Без винила"),
         new Model("kugoo_kirin_g4","Kugoo Kirin G4","scooter_kugoo_kirin_g4",140_000,"РЕДКИЙ","ЭЛЕКТРОСАМОКАТ",2024,2026,100,3_000,true,false),
