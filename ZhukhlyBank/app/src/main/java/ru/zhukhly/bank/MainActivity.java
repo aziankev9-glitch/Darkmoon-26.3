@@ -74,7 +74,7 @@ public class MainActivity extends Activity {
  LinearLayout logoRow=new LinearLayout(this);logoRow.setGravity(Gravity.CENTER);pad(logoRow,0,22,0,3);add(root,logoRow);android.widget.FrameLayout logo=createDoorLogo(52);logoRow.addView(logo);logo.setOnClickListener(v->{if(++logoTaps>=5){logoTaps=0;show("Секрет");}});
  TextView subtitle=txt(page.equals("Главная")?"Жухлый Банк":page,17,WHITE,true);subtitle.setGravity(Gravity.CENTER);pad(subtitle,0,0,0,6);add(root,subtitle);
  ScrollView scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));body=new LinearLayout(this);body.setOrientation(1);pad(body,18,12,18,20);scroll.addView(body);body.setAlpha(0f);body.setTranslationY(dp(14));body.animate().alpha(1f).translationY(0).setDuration(330).start();
- if(page.equals("Premium"))premiumPage();else if(page.equals("Аналитика"))analytics();else if(page.equals("Награды"))dailyRewards();else if(page.equals("Дизайн карты"))cardDesigner();else if(page.equals("Накопления"))savingsPage();else if(page.equals("Жухлый Pay"))zhukhlyPay();else if(page.equals("Секрет"))secretPage();else if(page.equals("Главная"))home();else if(page.equals("Карты"))cards();else if(page.equals("Переводы"))transfer();else if(page.equals("История"))transactions();else if(page.equals("Уведомления"))notifications();else if(page.equals("Профиль"))profile();else if(page.equals("Маркет"))market();else if(page.equals("Кейс"))casePage();else if(page.equals("Сервисы"))services();else if(page.equals("Акции"))stockMarketContent();else if(page.equals("Сайты"))sites();else profile();
+ if(page.equals("Premium"))premiumPage();else if(page.equals("Аналитика"))analytics();else if(page.equals("Награды"))dailyRewards();else if(page.equals("Дизайн карты"))cardDesigner();else if(page.equals("Накопления"))savingsPage();else if(page.equals("Жухлый Pay"))zhukhlyPay();else if(page.equals("Секрет"))secretPage();else if(page.equals("Главная")){try{home();}catch(Throwable failure){showHomeRenderFailure(failure);}}else if(page.equals("Карты"))cards();else if(page.equals("Переводы"))transfer();else if(page.equals("История"))transactions();else if(page.equals("Уведомления"))notifications();else if(page.equals("Профиль"))profile();else if(page.equals("Маркет"))market();else if(page.equals("Кейс"))casePage();else if(page.equals("Сервисы"))services();else if(page.equals("Акции"))stockMarketContent();else if(page.equals("Сайты"))sites();else profile();
  TextView disclaimer=txt("Тестовое приложение · операции не являются реальными платежами",10,MUTED,false);disclaimer.setGravity(Gravity.CENTER);pad(disclaimer,4,18,4,8);add(body,disclaimer);
  nav=new LinearLayout(this);nav.setGravity(Gravity.CENTER);pad(nav,10,7,10,9);nav.setBackgroundColor(BG);
  String[] tabs={"Главная","Карты","Переводы","Сайты","Профиль"};String[] icons={"⌂","▤","⇄","✦","☺"};
@@ -302,6 +302,19 @@ public class MainActivity extends Activity {
   TextView exchange=txt("ОБМЕНЯТЬ БОНУСЫ НА РУБЛИ",14,WHITE,true);exchange.setGravity(Gravity.CENTER);pad(exchange,10,12,10,12);exchange.setBackground(shape(RED,14));LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(-1,-2);ep.topMargin=dp(12);reward.addView(exchange,ep);
   exchange.setOnClickListener(v->{if(cashback<10){Toast.makeText(this,"Нужно минимум 10 бонусов",Toast.LENGTH_SHORT).show();return;}int rubles=cashback/10;new AlertDialog.Builder(this).setTitle("Обмен бонусов").setMessage("Списать "+(rubles*10)+" бонусов и зачислить "+rub(rubles)+" на виртуальный счёт?").setNegativeButton("Отмена",null).setPositiveButton("Обменять",(d,w)->{cashback-=rubles*10;balance+=rubles;history.add(0,"Обмен бонусов +"+rub(rubles));save();show("Главная");}).show();});
  }
+
+ void showHomeRenderFailure(Throwable failure){
+  if(body==null)return;
+  body.removeAllViews();
+  heading("Главный экран не загрузился");
+  LinearLayout p=panel();
+  line(p,"Сбой после входа перехвачен","Приложение осталось открытым. Отчёт ниже поможет точно исправить причину.");
+  String report=android.util.Log.getStackTraceString(failure);
+  TextView details=txt("ОШИБКА\n"+report,12,0xffffa7b5,false);details.setTextIsSelectable(true);pad(details,12,12,12,12);details.setBackground(shape(0xff17121c,12));add(p,details);
+  button("Скопировать отчёт об ошибке",()->{try{android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cm.setPrimaryClip(android.content.ClipData.newPlainText("Zhukhly Bank crash",report));Toast.makeText(this,"Отчёт скопирован",Toast.LENGTH_SHORT).show();}catch(Exception ignored){}});
+  button("Повторить открытие",()->show("Главная"));
+ }
+
  void cards(){settleAccounts();heading("Мои карты");renderCardCarousel();creditPanel();}
  void cardTransfer(){cardTransferFrom(0);}
  void cardTransferFrom(int selected){
