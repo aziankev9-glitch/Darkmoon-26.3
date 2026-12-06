@@ -276,7 +276,7 @@ public class MainActivity extends Activity {
   TextView buyMode=txt("Купить $",14,WHITE,true),sellMode=txt("Продать $",14,WHITE,true);
   buyMode.setGravity(Gravity.CENTER);sellMode.setGravity(Gravity.CENTER);pad(buyMode,8,13,8,13);pad(sellMode,8,13,8,13);
   modes.addView(buyMode,new LinearLayout.LayoutParams(0,-2,1));LinearLayout.LayoutParams sellLp=new LinearLayout.LayoutParams(0,-2,1);sellLp.leftMargin=dp(8);modes.addView(sellMode,sellLp);
-  EditText input=field("Сумма в ₽",8194);LinearLayout.LayoutParams inputLp=new LinearLayout.LayoutParams(-1,-2);inputLp.topMargin=dp(14);wrap.addView(input,inputLp);
+  EditText input=new EditText(this);input.setHint("Сумма в ₽");input.setHintTextColor(MUTED);input.setTextColor(WHITE);input.setSingleLine(true);input.setInputType(8194);pad(input,12,14,12,14);input.setBackground(shape(PANEL,12));LinearLayout.LayoutParams inputLp=new LinearLayout.LayoutParams(-1,dp(58));inputLp.topMargin=dp(14);wrap.addView(input,inputLp);
   TextView quote=txt("Покупка: 90 ₽ = 1 $",13,0xffaebdcc,false);pad(quote,0,10,0,0);add(wrap,quote);
   Runnable updateMode=()->{buyMode.setBackground(shape(selling[0]?0xff222333:0xff265060,14));sellMode.setBackground(shape(selling[0]?0xff60324a:0xff222333,14));input.setHint(selling[0]?"Сумма в $":"Сумма в ₽");input.setText("");quote.setText(selling[0]?"Продажа: 1 $ = 160 ₽":"Покупка: 90 ₽ = 1 $");};
   buyMode.setOnClickListener(v->{selling[0]=false;updateMode.run();});sellMode.setOnClickListener(v->{selling[0]=true;updateMode.run();});
