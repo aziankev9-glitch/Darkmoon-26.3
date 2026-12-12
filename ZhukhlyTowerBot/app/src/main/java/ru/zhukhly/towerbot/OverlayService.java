@@ -52,7 +52,13 @@ public class OverlayService extends Service {
         Button test=new Button(this);test.setText("ТЕСТ: НАЖАТЬ ПО ЦЕНТРУ");test.setAllCaps(false);
         test.setOnClickListener(v->{boolean ok=TapAccessibilityService.tapCenter();if(state!=null)state.setText(ok?"ТЕСТОВОЕ КАСАНИЕ ОТПРАВЛЕНО":"ВКЛЮЧИ СЛУЖБУ ДОСТУПНОСТИ");});box.addView(test);
         Button min=new Button(this);min.setText("СВЕРНУТЬ В Ж");min.setAllCaps(false);min.setOnClickListener(v->{detach();showBubble();});box.addView(min);
-        TextView foot=txt("Наведение по цветным участкам коробки · beta",10);foot.setTextColor(0xFFB8C2D8);box.addView(foot);
+        Button exit=new Button(this);exit.setText("ВЫЙТИ ИЗ БОТА");exit.setAllCaps(false);
+        exit.setOnClickListener(v->{
+            Intent stop=new Intent(ScreenCaptureService.ACTION_AUTO);stop.putExtra(ScreenCaptureService.EXTRA_ENABLED,false);sendBroadcast(stop);
+            stopService(new Intent(this,ScreenCaptureService.class));
+            stopSelf();
+        });box.addView(exit);
+        TextView foot=txt("Автоигра · beta",10);foot.setTextColor(0xFFB8C2D8);box.addView(foot);
         WindowManager.LayoutParams p=lp(dp(260),WindowManager.LayoutParams.WRAP_CONTENT);p.y=dp(160);attach(box,p);
     }
     @Override public void onDestroy(){if(statusReceiver!=null)unregisterReceiver(statusReceiver);detach();super.onDestroy();}
