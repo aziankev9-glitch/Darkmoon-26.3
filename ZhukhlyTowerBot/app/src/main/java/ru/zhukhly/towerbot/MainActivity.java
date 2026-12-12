@@ -25,6 +25,11 @@ public class MainActivity extends Activity {
             MediaProjectionManager m=(MediaProjectionManager)getSystemService(MEDIA_PROJECTION_SERVICE);
             startActivityForResult(m.createScreenCaptureIntent(),CAPTURE_REQUEST);
         });
+        add(root,"ВЫЙТИ ИЗ ПРИЛОЖЕНИЯ",v->{
+            stopService(new Intent(this,ScreenCaptureService.class));
+            stopService(new Intent(this,OverlayService.class));
+            finishAndRemoveTask();
+        });
         TextView note=new TextView(this);note.setText("Версия 0.2 beta · Автоигра отслеживает цветные элементы в зоне движения и нажимает при пересечении центра. Точность зависит от графики и скорости игры; гарантии 50/50 пока нет.");note.setTextColor(0xFFADB6CA);note.setTextSize(13);note.setPadding(0,dp(18),0,0);root.addView(note);
         setContentView(root);
     }
