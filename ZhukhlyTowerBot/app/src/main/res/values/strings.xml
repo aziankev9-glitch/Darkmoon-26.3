@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Жухлый Бот</string>
+    <string name="accessibility_description">Разрешение нужно для отправки касания в центр экрана по команде пользователя.</string>
+</resources>
