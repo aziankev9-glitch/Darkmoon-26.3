@@ -37,7 +37,7 @@ final class PrisonGame {
     private boolean closed;
     private final Handler timer=new Handler(Looper.getMainLooper());private TextView healthValue,energyValue,recoveryText,trainButton,workButton,cleanButton;private ProgressBar healthBar,energyBar;
     private final Runnable tick=new Runnable(){public void run(){if(closed)return;if(!state.name.isEmpty()&&dialog.isShowing()){long now=System.currentTimeMillis();if(state.day!=today()||state.energy<100&&now-state.energyAt>=E_PERIOD||state.health<100&&now-state.healthAt>=H_PERIOD)refreshState();updateTimers();}timer.postDelayed(this,1000);}};
-    private Bitmap heroes,rooms,rooms2,rooms3;
+    private Bitmap heroes,rooms,rooms2,rooms3,wardrobeArt,dealerArt,motionArt,stoolArt,tvArt,tattooArtistArt,tattooFlashArt,poor2Art,shoeArt;
 
     static void open(MainActivity a){new PrisonGame(a).open();}
     private PrisonGame(MainActivity activity){
@@ -47,18 +47,37 @@ final class PrisonGame {
         int bgRes=a.getResources().getIdentifier("prison_rooms","drawable",a.getPackageName());if(bgRes!=0){try{rooms=BitmapFactory.decodeResource(a.getResources(),bgRes);}catch(Exception ignored){}}
         int bg2Res=a.getResources().getIdentifier("prison_rooms2","drawable",a.getPackageName());if(bg2Res!=0){try{rooms2=BitmapFactory.decodeResource(a.getResources(),bg2Res);}catch(Exception ignored){}}
         int bg3Res=a.getResources().getIdentifier("prison_rooms3","drawable",a.getPackageName());if(bg3Res!=0){try{rooms3=BitmapFactory.decodeResource(a.getResources(),bg3Res);}catch(Exception ignored){}}
+        wardrobeArt=decode("prison_wardrobe");dealerArt=decode("prison_dealer");motionArt=decode("prison_motion");stoolArt=decode("prison_stool");tvArt=decode("prison_tv");tattooArtistArt=decode("prison_tattoo_artist");tattooFlashArt=decode("prison_tattoo_flash");poor2Art=decode("prison_poor2");shoeArt=decode("prison_shoes");
         dialog=new Dialog(a,android.R.style.Theme_Material_NoActionBar);
     }
 
+    private Bitmap decode(String name){int id=a.getResources().getIdentifier(name,"drawable",a.getPackageName());if(id==0)return null;try{BitmapFactory.Options opts=new BitmapFactory.Options();if(name.equals("prison_stool")||name.equals("prison_dealer")||name.equals("prison_tattoo_artist"))opts.inSampleSize=2;return BitmapFactory.decodeResource(a.getResources(),id,opts);}catch(Exception e){return null;}}
+    private static final String[] BRANDS={"Без бренда","Nike","adidas","Gucci","Zara","Bershka","H&M","Pull&Bear","Calvin Klein","Lacoste","Puma","Reebok","New Balance"};
+    private static final String[] CATEGORIES={"Тапочки","Нижнее бельё","Штаны и шорты","Футболки и майки"};
+    private static final int CIG_PRICE=200, MAX_CIG=1000000;
+    private static int itemCount(int slot){return BRANDS.length*(slot>=2?2:1);}
+    private static int itemCost(int slot,int id){int b=(id-1)%BRANDS.length;return 5+slot*3+(b==3?35:b==8||b==9?22:b==0?0:8+b*2)+(id>BRANDS.length?5:0);}
+    private static int itemBonus(int slot,int id){return id==0?0:1+itemCost(slot,id)/10;}
+    private static String itemName(int slot,int id,int hero){if(id==0)return slot==0?"Босиком":slot==1?"Базовое бельё":"Не надето";String brand=BRANDS[(id-1)%BRANDS.length];String type=slot==0?"Тапочки":slot==1?(hero==0?"Боксеры":"Комплект белья"):slot==2?(id>BRANDS.length?"Шорты":"Брюки"):(id>BRANDS.length?"Майка":"Футболка");return type+" · "+brand;}
+    private static final String[] TAT_ZONES={"Левое предплечье","Правое предплечье","Левое плечо","Правое плечо","Грудь","Левая голень","Правая голень","Спина"};
+    private static final String[] TAT_NAMES={"Ворон","Роза","Компас","Горы","Волк","Якорь","Песочные часы","Молния","Змея и цветок","Дубовая ветвь","Музыка","Луна и волны","Узел","Разорванная цепь","Часы","Феникс"};
+    private static final String[] TAT_DESC={"Наблюдательность и терпение.","Память о близких.","Не потерять свой путь.","Стойкость перед трудностями.","Самостоятельность и выдержка.","Опора в сложные времена.","Ценность каждого мгновения.","Быстрота и решительность.","Способность начать заново.","Корни и упорство.","Свобода мысли.","Спокойствие среди перемен.","Верность обещаниям.","Свобода от прошлого.","Дисциплина и точность.","Возрождение после поражений."};
+    private static int tattooCost(int id,int zone){return 12+id*4+(zone==4||zone==7?12:0);}
+    private static int tattooPower(int id){return id==0?0:1+id/4;}
     static final class State {
         String name=""; int hero=0, xp=0, respect=0, strength=10, energy=100, health=100, room=0, unlockedRoom=0, outfit=0, hand=1, handOwned=1, cans=0;
+        int cigarettes=0; int[] equipped=new int[4]; long[] purchased=new long[4]; boolean legacyClothes=false;int[] ink=new int[TAT_ZONES.length];long[] inkOwned=new long[TAT_ZONES.length];
+        int gearBonus(){int b=0;for(int i=0;i<4;i++)b+=itemBonus(i,equipped[i]);return b;}
+        int inkBonus(){int b=0;for(int id:ink)b+=tattooPower(id);return b;}
+        int power(){return strength+gearBonus()+inkBonus();}
+        int look(){if(legacyClothes&&equipped[2]==0&&equipped[3]==0)return outfit==1?3:2;if(equipped[2]>0||equipped[3]>0){if(equipped[2]>BRANDS.length||equipped[3]>BRANDS.length)return 1;if(gearBonus()>=8)return 3;return 2;}return equipped[0]>0?1:0;}
         boolean boughtOutfit=false, boughtTattoo=false, tattoo=false, radio=false;
         int dailyCount=0, day=0, claimedDay=0, cleared=0, bossHp=85, totalTasks=0;
         long energyAt=System.currentTimeMillis(), healthAt=energyAt, trainAt=0, workAt=0, cleanAt=0;
         int level(){return 1+xp/100;}
         JSONObject json(){
             JSONObject o=new JSONObject();
-            try{o.put("name",name).put("hero",hero).put("xp",xp).put("respect",respect).put("strength",strength).put("energy",energy).put("health",health).put("room",room).put("unlockedRoom",unlockedRoom).put("cans",cans).put("outfit",outfit).put("hand",hand).put("handOwned",handOwned).put("boughtOutfit",boughtOutfit).put("boughtTattoo",boughtTattoo).put("tattoo",tattoo).put("radio",radio).put("dailyCount",dailyCount).put("day",day).put("claimedDay",claimedDay).put("cleared",cleared).put("bossHp",bossHp).put("totalTasks",totalTasks).put("energyAt",energyAt).put("healthAt",healthAt).put("trainAt",trainAt).put("workAt",workAt).put("cleanAt",cleanAt);}catch(Exception e){throw new IllegalStateException(e);}
+            try{for(int i=0;i<ink.length;i++)o.put("ink"+i,ink[i]).put("inkOwned"+i,inkOwned[i]);for(int i=0;i<4;i++)o.put("gear"+i,equipped[i]).put("owned"+i,purchased[i]);o.put("cigarettes",cigarettes).put("legacyClothes",legacyClothes).put("name",name).put("hero",hero).put("xp",xp).put("respect",respect).put("strength",strength).put("energy",energy).put("health",health).put("room",room).put("unlockedRoom",unlockedRoom).put("cans",cans).put("outfit",outfit).put("hand",hand).put("handOwned",handOwned).put("boughtOutfit",boughtOutfit).put("boughtTattoo",boughtTattoo).put("tattoo",tattoo).put("radio",radio).put("dailyCount",dailyCount).put("day",day).put("claimedDay",claimedDay).put("cleared",cleared).put("bossHp",bossHp).put("totalTasks",totalTasks).put("energyAt",energyAt).put("healthAt",healthAt).put("trainAt",trainAt).put("workAt",workAt).put("cleanAt",cleanAt);}catch(Exception e){throw new IllegalStateException(e);}
             return o;
         }
         State copy(){return read(json().toString());}
@@ -66,8 +85,8 @@ final class PrisonGame {
         static State read(String raw){
             State s=new State();if(raw.isEmpty())return s;
             try{JSONObject o=new JSONObject(raw);s.name=o.optString("name","").trim();if(s.name.length()>24)s.name=s.name.substring(0,24);
-                s.hero=bound(o.optInt("hero"),0,1);s.xp=bound(o.optInt("xp"),0,10000000);s.respect=bound(o.optInt("respect"),0,10000000);s.strength=bound(o.optInt("strength",10),10,10000);
-                s.energy=bound(o.optInt("energy",100),0,100);s.health=bound(o.optInt("health",100),0,100);s.room=bound(o.optInt("room"),0,ROOM.length-1);s.unlockedRoom=bound(o.optInt("unlockedRoom",s.room),s.room,ROOM.length-1);s.cans=bound(o.optInt("cans"),0,MAX_CANS);s.boughtOutfit=o.optBoolean("boughtOutfit");s.outfit=s.boughtOutfit?bound(o.optInt("outfit"),0,1):0;
+                for(int i=0;i<s.ink.length;i++){s.inkOwned[i]=o.optLong("inkOwned"+i)&0x1ffffL;int id=bound(o.optInt("ink"+i),0,TAT_NAMES.length);s.ink[i]=id==0||(s.inkOwned[i]&(1L<<id))!=0?id:0;}s.cigarettes=bound(o.optInt("cigarettes"),0,MAX_CIG);s.legacyClothes=o.optBoolean("legacyClothes",!s.name.isEmpty());for(int i=0;i<4;i++){s.purchased[i]=o.optLong("owned"+i)&((1L<<(itemCount(i)+1))-1);int id=bound(o.optInt("gear"+i),0,itemCount(i));s.equipped[i]=id==0||(s.purchased[i]&(1L<<id))!=0?id:0;}s.hero=bound(o.optInt("hero"),0,1);s.xp=bound(o.optInt("xp"),0,10000000);s.respect=bound(o.optInt("respect"),0,10000000);s.strength=bound(o.optInt("strength",10),10,10000);
+                s.energy=bound(o.optInt("energy",100),0,100);s.health=bound(o.optInt("health",100),0,100);s.room=bound(o.optInt("room"),0,ROOM.length-1);s.unlockedRoom=bound(o.optInt("unlockedRoom",s.room),s.room,ROOM.length-1);s.cans=bound(o.optInt("cans"),0,MAX_CANS);s.boughtOutfit=o.optBoolean("boughtOutfit");s.outfit=s.boughtOutfit?bound(o.optInt("outfit"),0,1):0;if(!o.has("legacyClothes")&&!s.name.isEmpty()){s.legacyClothes=false;int oldId=s.outfit==1?4:1;for(int slot:new int[]{0,2,3}){s.equipped[slot]=oldId;s.purchased[slot]|=1L<<oldId;}}
                 s.boughtTattoo=o.optBoolean("boughtTattoo");s.tattoo=s.boughtTattoo&&o.optBoolean("tattoo");s.radio=o.optBoolean("radio");s.handOwned=(o.optInt("handOwned",1)&15)|1;s.hand=bound(o.optInt("hand",1),0,4);if(s.hand>0&&(s.handOwned&(1<<(s.hand-1)))==0)s.hand=1;
                 s.dailyCount=bound(o.optInt("dailyCount"),0,1000000);s.day=o.optInt("day");s.claimedDay=o.optInt("claimedDay");s.cleared=bound(o.optInt("cleared"),0,BOSS.length);
                 s.bossHp=s.cleared==BOSS.length?0:bound(o.optInt("bossHp",BOSS_HP[s.cleared]),1,BOSS_HP[s.cleared]);s.totalTasks=bound(o.optInt("totalTasks"),0,10000000);
@@ -84,7 +103,7 @@ final class PrisonGame {
         }
         boolean spendEnergy(int n,long now){if(energy<n)return false;if(energy==100)energyAt=now;energy-=n;return true;}
         void loseHealth(int n,long now){if(health==100)healthAt=now;health=Math.max(0,health-n);}
-        void task(int exp,int rep){xp=Math.min(10000000,xp+exp);respect=Math.min(10000000,respect+rep);dailyCount++;totalTasks++;}
+        void task(int exp,int rep){xp=Math.min(10000000,xp+exp);respect=Math.min(10000000,respect+rep);dailyCount++;totalTasks++;cigarettes=Math.min(MAX_CIG,cigarettes+2);}
     }
 
     private static int today(){Calendar c=Calendar.getInstance();return c.get(Calendar.YEAR)*1000+c.get(Calendar.DAY_OF_YEAR);}
@@ -103,7 +122,7 @@ final class PrisonGame {
         return true;
     }
     private void open(){
-        dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(false);dialog.setOnDismissListener(d->{closed=true;timer.removeCallbacks(tick);heroes=null;rooms=null;rooms2=null;rooms3=null;if(!a.isFinishing()&&!a.isDestroyed())a.show("Сайты");});
+        dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(false);dialog.setOnDismissListener(d->{closed=true;timer.removeCallbacks(tick);heroes=null;rooms=null;rooms2=null;rooms3=null;wardrobeArt=null;dealerArt=null; motionArt=null;stoolArt=null;tvArt=null;tattooArtistArt=null;tattooFlashArt=null;poor2Art=null;shoeArt=null;if(!a.isFinishing()&&!a.isDestroyed())a.show("Сайты");});
         if(state.name.isEmpty())createHero();else{refreshState();render(false);}
         dialog.show();timer.post(tick);Window w=dialog.getWindow();if(w!=null){w.setLayout(-1,-1);w.setBackgroundDrawableResource(android.R.color.transparent);w.setStatusBarColor(BG);w.setNavigationBarColor(BG);w.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);}
     }
@@ -139,46 +158,76 @@ final class PrisonGame {
         trainButton=workButton=cleanButton=null;healthValue=energyValue=recoveryText=null;healthBar=energyBar=null;shell=col();shell.setBackgroundColor(BG);pad(shell,12,10,12,8);header=col();
         LinearLayout top=row();LinearLayout info=col();top.addView(info,new LinearLayout.LayoutParams(0,-2,1));add(info,text("ЖУХЛАЯ ТЮРЯГА",12,ACCENT,true));TextView nm=text(state.name+"  ·  Ур. "+state.level(),25,PAPER,true);nm.setMaxLines(1);nm.setEllipsize(android.text.TextUtils.TruncateAt.END);add(info,nm);closeBtn(top);add(header,top);gap(header,8);
         LinearLayout metrics=row();metric(metrics,"ЗДОРОВЬЕ",state.health+"/100",0xffdf7e72,state.health);metric(metrics,"ЭНЕРГИЯ",state.energy+"/100",0xff83dbac,state.energy);metric(metrics,"АВТОРИТЕТ",String.valueOf(state.respect),ACCENT,-1);add(header,metrics);recoveryText=text("",11,MUTED,false);pad(recoveryText,2,4,0,3);add(header,recoveryText);gap(header,4);
-        LinearLayout money=row();money.setBackground(box(PANEL,BG,10,0xff3d4b4d));pad(money,10,7,10,7);TextView amount=text("Банк  ·  "+a.rub(a.balance),14,GREEN,true);money.addView(amount,new LinearLayout.LayoutParams(0,-2,1));money.addView(text("XP "+(state.xp%100)+"/100",12,ACCENT,true));add(header,money);gap(header,5);LinearLayout cans=row();pad(cans,9,6,9,6);cans.setBackground(box(PANEL,BG,10,0xff3d4b4d));TextView canBalance=text("Сгущёнка  ·  "+state.cans+" бан.",14,ACCENT,true);cans.addView(canBalance,new LinearLayout.LayoutParams(0,-2,1));smallButton(cans,"Пополнить",()->buyCansDialog());add(header,cans);gap(header,8);add(shell,header);
+        LinearLayout money=row();money.setBackground(box(PANEL,BG,10,0xff3d4b4d));pad(money,10,7,10,7);TextView amount=text("Банк  ·  "+a.rub(a.balance),14,GREEN,true);money.addView(amount,new LinearLayout.LayoutParams(0,-2,1));money.addView(text("XP "+(state.xp%100)+"/100",12,ACCENT,true));add(header,money);gap(header,5);LinearLayout cans=row();pad(cans,9,6,9,6);cans.setBackground(box(PANEL,BG,10,0xff3d4b4d));TextView canBalance=text("Сгущёнка  ·  "+state.cans+" бан.",14,ACCENT,true);cans.addView(canBalance,new LinearLayout.LayoutParams(0,-2,1));smallButton(cans,"Барыга",()->{tab=4;render(false);});add(header,cans);TextView cig=text("Сигареты · "+state.cigarettes+" пач.",13,ACCENT,true);pad(cig,8,4,0,2);add(header,cig);gap(header,8);add(shell,header);
         scroll=new ScrollView(a);scroll.setFillViewport(true);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));content=col();pad(content,0,0,0,10);scroll.addView(content);
-        if(tab==0)room();else if(tab==1)yard();else if(tab==2)tasks();else if(tab==3)bosses();else shop();
-        LinearLayout nav=row();pad(nav,0,7,0,0);for(int i=0;i<TABS.length;i++){final int t=i;boolean active=i==tab;TextView v=text(TABS[i],13,active?BG:PAPER,true);v.setGravity(Gravity.CENTER);pad(v,1,14,1,14);v.setBackground(box(active?0xffdfb572:PANEL,active?0xffb38243:BG,9,active?ACCENT:0xff3b494d));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i!=TABS.length-1)lp.rightMargin=dp(4);nav.addView(v,lp);v.setOnClickListener(x->{tab=t;render(false);});}add(shell,nav);
+        if(tab==0)room();else if(tab==1)yard();else if(tab==2)tasks();else if(tab==3)bosses();else if(tab==5)wardrobe();else if(tab==6)tattooShop();else if(tab==7)gearCatalog();else shop();
+        LinearLayout nav=row();pad(nav,0,7,0,0);for(int i=0;i<TABS.length;i++){final int t=i;boolean active=i==tab||(i==4&&tab>=5);TextView v=text(TABS[i],13,active?BG:PAPER,true);v.setGravity(Gravity.CENTER);pad(v,1,14,1,14);v.setBackground(box(active?0xffdfb572:PANEL,active?0xffb38243:BG,9,active?ACCENT:0xff3b494d));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i!=TABS.length-1)lp.rightMargin=dp(4);nav.addView(v,lp);v.setOnClickListener(x->{tab=t;render(false);});}add(shell,nav);
         dialog.setContentView(shell);updateTimers();if(y>0){ScrollView sc=scroll;sc.post(()->sc.scrollTo(0,y));}
     }
     private void metric(LinearLayout l,String title,String value,int color,int progress){LinearLayout c=col();pad(c,9,8,9,8);c.setBackground(box(PANEL,BG,10,0xff3b494d));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(l.getChildCount()<2)lp.rightMargin=dp(5);l.addView(c,lp);TextView label=text(title,10,MUTED,true);add(c,label);gap(c,3);TextView v=text(value,17,color,true);add(c,v);if(title.equals("ЗДОРОВЬЕ"))healthValue=v;else if(title.equals("ЭНЕРГИЯ"))energyValue=v;if(progress>=0){ProgressBar p=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);p.setMax(100);p.setProgress(progress);p.setProgressTintList(ColorStateList.valueOf(color));c.addView(p,new LinearLayout.LayoutParams(-1,dp(4)));if(title.equals("ЗДОРОВЬЕ"))healthBar=p;else if(title.equals("ЭНЕРГИЯ"))energyBar=p;}else gap(c,4);}
     private void room(){
         LinearLayout sceneBox=col();sceneBox.setBackground(box(PANEL,BG,16,0xff586164));sceneBox.setClipToOutline(true);add(content,sceneBox);Scene scene=new Scene(state,false);sceneBox.addView(scene,new LinearLayout.LayoutParams(-1,dp(305)));scene.setOnClickListener(v->{if(scene.tapX<.28f)rest();else if(scene.tapX>.76f){if(state.room==11){if(state.energy==100&&state.health==100){toast("Силы уже восстановлены");return;}buy("Обед на кухне",350,n->{n.energy=Math.min(100,n.energy+20);n.health=Math.min(100,n.health+10);});}else if(state.radio)inventory();else{tab=4;render(false);}}else handPicker();});
         LinearLayout nameRow=row();pad(nameRow,13,10,13,10);TextView name=text(ROOM[state.room]+"  ·  "+(state.hero==0?"Мужчина":"Женщина"),16,PAPER,true);nameRow.addView(name,new LinearLayout.LayoutParams(0,-2,1));smallButton(nameRow,"Улучшить ›",()->{tab=4;render(false);});add(sceneBox,nameRow);
-        title(content,"Персонаж");LinearLayout stats=card(content);pageHeader(stats,"Сила  "+state.strength,"Заданий выполнено: "+state.totalTasks+" · Побед над боссами: "+state.cleared+"/"+BOSS.length);button(stats,"Двор и тренировки",false,()->{tab=1;render(false);});button(stats,"Инвентарь и экипировка",false,()->inventory());
-        title(content,"Предмет в руке");LinearLayout held=card(content);pageHeader(held,HAND[state.hand],"Видимый предмет и анимация в правой руке героя.");button(held,"Выбрать предмет",false,()->handPicker());title(content,"Моя камера");LinearLayout rest=card(content);pageHeader(rest,"Отдых","Здоровье и энергия восстанавливаются со временем. В камере можно отдохнуть мгновенно за виртуальные рубли.");button(rest,"Отдохнуть · 500 ₽",true,()->rest());
+        title(content,"Персонаж");LinearLayout stats=card(content);pageHeader(stats,"Сила  "+state.power()+(state.gearBonus()+state.inkBonus()>0?"  (+"+(state.gearBonus()+state.inkBonus())+" бонус)":""),"Заданий выполнено: "+state.totalTasks+" · Побед над боссами: "+state.cleared+"/"+BOSS.length);button(stats,"Двор и тренировки",false,()->{tab=1;render(false);});button(stats,"Гардероб и экипировка",false,()->{tab=5;render(false);});button(stats,"Кольщик и татуировки",false,()->{tab=6;render(false);});button(stats,"Инвентарь",false,()->inventory());
+        title(content,"Предмет в руке");LinearLayout held=card(content);pageHeader(held,HAND[state.hand],"Предмет сохранён в инвентаре; иллюстрация руки будет обновлена отдельно.");button(held,"Выбрать предмет",false,()->handPicker());title(content,"Моя камера");LinearLayout rest=card(content);pageHeader(rest,"Отдых","Здоровье и энергия восстанавливаются со временем. В камере можно отдохнуть мгновенно за виртуальные рубли.");button(rest,"Отдохнуть · 500 ₽",true,()->rest());
     }
     private void rest(){refreshState();if(state.health==100&&state.energy==100){toast("Уже всё восстановлено");return;}buy("Отдых",500,n->{n.energy=Math.min(100,n.energy+30);n.health=Math.min(100,n.health+20);n.energyAt=n.healthAt=System.currentTimeMillis();});}
-    private void yard(){title(content,"Тюремный двор");LinearLayout t=card(content);pageHeader(t,"Тренировка","Сила +2 · опыт +15 · авторитет +3\nЭнергия −10 · каждые 2 минуты");trainButton=button(t,"Тренироваться"+cooldown(state.trainAt),true,()->task(0));gap(content,4);LinearLayout p=card(content);pageHeader(p,"Мастерская","Опыт +20 · авторитет +5 · награда  1 800 ₽\nЭнергия −15 · каждые 3 минуты");workButton=button(p,"Работать"+cooldown(state.workAt),true,()->task(1));}
-    private void tasks(){title(content,"Дела на сегодня");LinearLayout d=card(content);pageHeader(d,"Ежедневное задание","Выполни 3 действия во дворе или камере.");ProgressBar bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(3);bar.setProgress(Math.min(3,state.dailyCount));bar.setProgressTintList(ColorStateList.valueOf(ACCENT));add(d,bar);add(d,text(Math.min(3,state.dailyCount)+"/3 · Награда 5 000 ₽ и 40 XP",14,ACCENT,true));button(d,state.claimedDay==state.day?"Награда получена":state.dailyCount>=3?"Забрать награду":"Продолжай выполнять дела",state.claimedDay!=state.day&&state.dailyCount>=3,()->{refreshState();if(state.claimedDay==state.day||state.dailyCount<3){toast("Награда пока недоступна");return;}State n=state.copy();n.claimedDay=n.day;n.xp=Math.min(10000000,n.xp+40);n.respect+=8;if(persist(n,5000,"Ежедневное задание")){toast("Награда получена");render(true);}});
-        LinearLayout clean=card(content);pageHeader(clean,"Навести порядок","Опыт +12 · авторитет +2 · награда  450 ₽\nЭнергия −8 · каждые 60 секунд");cleanButton=button(clean,"Прибраться"+cooldown(state.cleanAt),true,()->task(2));button(content,"Во двор",false,()->{tab=1;render(false);});}
+    private void yard(){title(content,"Тюремный двор");LinearLayout t=card(content);pageHeader(t,"Тренировка","Сила +2 · опыт +15 · авторитет +3\nЭнергия −10 · +2 пач. · каждые 2 минуты");trainButton=button(t,"Тренироваться"+cooldown(state.trainAt),true,()->task(0));gap(content,4);LinearLayout p=card(content);pageHeader(p,"Мастерская","Опыт +20 · авторитет +5 · награда  1 800 ₽\nЭнергия −15 · +2 пач. · каждые 3 минуты");workButton=button(p,"Работать"+cooldown(state.workAt),true,()->task(1));}
+    private void tasks(){title(content,"Дела на сегодня");LinearLayout d=card(content);pageHeader(d,"Ежедневное задание","Выполни 3 действия во дворе или камере.");ProgressBar bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(3);bar.setProgress(Math.min(3,state.dailyCount));bar.setProgressTintList(ColorStateList.valueOf(ACCENT));add(d,bar);add(d,text(Math.min(3,state.dailyCount)+"/3 · Награда 5 000 ₽, 40 XP и 10 пач.",14,ACCENT,true));button(d,state.claimedDay==state.day?"Награда получена":state.dailyCount>=3?"Забрать награду":"Продолжай выполнять дела",state.claimedDay!=state.day&&state.dailyCount>=3,()->{refreshState();if(state.claimedDay==state.day||state.dailyCount<3){toast("Награда пока недоступна");return;}State n=state.copy();n.claimedDay=n.day;n.xp=Math.min(10000000,n.xp+40);n.respect+=8;n.cigarettes=Math.min(MAX_CIG,n.cigarettes+10);if(persist(n,5000,"Ежедневное задание")){toast("Награда получена");render(true);}});
+        LinearLayout clean=card(content);pageHeader(clean,"Навести порядок","Опыт +12 · авторитет +2 · награда  450 ₽\nЭнергия −8 · +2 пач. · каждые 60 секунд");cleanButton=button(clean,"Прибраться"+cooldown(state.cleanAt),true,()->task(2));button(content,"Во двор",false,()->{tab=1;render(false);});}
     private void updateTimers(){if(healthValue!=null){healthValue.setText(state.health+"/100");if(healthBar!=null)healthBar.setProgress(state.health);}if(energyValue!=null){energyValue.setText(state.energy+"/100");if(energyBar!=null)energyBar.setProgress(state.energy);}if(recoveryText!=null){String e=state.energy>=100?"полная":"+5"+cooldown(state.energyAt+E_PERIOD);String h=state.health>=100?"полное":"+5"+cooldown(state.healthAt+H_PERIOD);recoveryText.setText("Энергия: "+e+" · Здоровье: "+h);}if(trainButton!=null)trainButton.setText("Тренироваться"+cooldown(state.trainAt));if(workButton!=null)workButton.setText("Работать"+cooldown(state.workAt));if(cleanButton!=null)cleanButton.setText("Прибраться"+cooldown(state.cleanAt));}
     private String cooldown(long until){long s=(Math.max(0,until-System.currentTimeMillis())+999)/1000;return s>0?"  ·  "+(s/60)+":"+String.format(Locale.US,"%02d",s%60):"";}
     private void task(int kind){
         refreshState();long now=System.currentTimeMillis();long until=kind==0?state.trainAt:kind==1?state.workAt:state.cleanAt;if(now<until){toast("Подожди"+cooldown(until));render(true);return;}State n=state.copy();int cost=kind==0?10:kind==1?15:8;if(!n.spendEnergy(cost,now)){toast("Недостаточно энергии");return;}
         long reward=0;String reason="";if(kind==0){n.strength=Math.min(10000,n.strength+2);n.task(15,3);n.trainAt=now+120000L;reason="Тренировка";}else if(kind==1){n.task(20,5);n.workAt=now+180000L;reward=1800;reason="Работа в мастерской";}else{n.task(12,2);n.cleanAt=now+60000L;reward=450;reason="Порядок в камере";}if(persist(n,reward,reason)){toast(reward>0?"Выполнено · +"+a.rub(reward):"Сила +2");render(true);}
     }
-    private void bosses(){title(content,"Авторитеты района");for(int i=0;i<BOSS.length;i++){final int id=i;LinearLayout c=card(content);boolean won=i<state.cleared,active=i==state.cleared&&state.level()>=BOSS_LEVEL[i];pageHeader(c,BOSS[i]+(won?"  ✓":""),"Уровень "+BOSS_LEVEL[i]+" · Награда "+a.rub(BOSS_PRIZE[i])+" · "+(won?"Побеждён":active?"Доступен":"Закрыт"));int hp=won?0:i==state.cleared?state.bossHp:BOSS_HP[i];ProgressBar bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(BOSS_HP[i]);bar.setProgress(hp);bar.setProgressTintList(ColorStateList.valueOf(0xffd06a56));add(c,bar);add(c,text("Выносливость соперника "+hp+"/"+BOSS_HP[i],12,MUTED,false));if(active){add(c,text("Действие: −8 энергии · сила "+state.strength,13,ACCENT,true));button(c,"Бросить вызов",true,()->fight(id));}else if(!won)add(c,text("Повышай уровень и проходи предыдущие испытания.",12,MUTED,false));}}
-    private void fight(int id){refreshState();if(id!=state.cleared||id>=BOSS.length||state.level()<BOSS_LEVEL[id])return;if(state.health<15){toast("Недостаточно здоровья");return;}long now=System.currentTimeMillis();State n=state.copy();if(!n.spendEnergy(8,now)){toast("Недостаточно энергии");return;}int damage=Math.max(1,n.strength+n.level()*3);n.bossHp=Math.max(0,n.bossHp-damage);long reward=0;if(n.bossHp==0){reward=BOSS_PRIZE[id];n.cleared++;n.xp=Math.min(10000000,n.xp+80+id*40);n.respect+=25+id*15;n.bossHp=n.cleared<BOSS.length?BOSS_HP[n.cleared]:0;}else n.loseHealth(5+id*3,now);if(persist(n,reward,"Победа над "+BOSS[id])){toast(reward>0?"Победа! +"+a.rub(reward):"Соперник потерял "+damage+" выносливости");render(true);}}
-    private void shop(){title(content,"Лавка");
+    private void bosses(){title(content,"Авторитеты района");for(int i=0;i<BOSS.length;i++){final int id=i;LinearLayout c=card(content);boolean won=i<state.cleared,active=i==state.cleared&&state.level()>=BOSS_LEVEL[i];pageHeader(c,BOSS[i]+(won?"  ✓":""),"Уровень "+BOSS_LEVEL[i]+" · Награда "+a.rub(BOSS_PRIZE[i])+" · "+(won?"Побеждён":active?"Доступен":"Закрыт"));int hp=won?0:i==state.cleared?state.bossHp:BOSS_HP[i];ProgressBar bar=new ProgressBar(a,null,android.R.attr.progressBarStyleHorizontal);bar.setMax(BOSS_HP[i]);bar.setProgress(hp);bar.setProgressTintList(ColorStateList.valueOf(0xffd06a56));add(c,bar);add(c,text("Выносливость соперника "+hp+"/"+BOSS_HP[i],12,MUTED,false));if(active){add(c,text("Действие: −8 энергии · сила "+state.power(),13,ACCENT,true));button(c,"Бросить вызов",true,()->fight(id));}else if(!won)add(c,text("Повышай уровень и проходи предыдущие испытания.",12,MUTED,false));}}
+    private void fight(int id){refreshState();if(id!=state.cleared||id>=BOSS.length||state.level()<BOSS_LEVEL[id])return;if(state.health<15){toast("Недостаточно здоровья");return;}long now=System.currentTimeMillis();State n=state.copy();if(!n.spendEnergy(8,now)){toast("Недостаточно энергии");return;}int damage=Math.max(1,n.power()+n.level()*3);n.bossHp=Math.max(0,n.bossHp-damage);long reward=0;if(n.bossHp==0){reward=BOSS_PRIZE[id];n.cigarettes=Math.min(MAX_CIG,n.cigarettes+15+id*10);n.cleared++;n.xp=Math.min(10000000,n.xp+80+id*40);n.respect+=25+id*15;n.bossHp=n.cleared<BOSS.length?BOSS_HP[n.cleared]:0;}else n.loseHealth(5+id*3,now);if(persist(n,reward,"Победа над "+BOSS[id])){toast(reward>0?"Победа! +"+a.rub(reward):"Соперник потерял "+damage+" выносливости");render(true);}}
+    private void shop(){title(content,"Каптёрка барыги");
+        LinearLayout dealer=card(content);if(dealerArt!=null){ImageView art=new ImageView(a);art.setImageBitmap(dealerArt);art.setScaleType(ImageView.ScaleType.CENTER_CROP);dealer.addView(art,new LinearLayout.LayoutParams(-1,dp(230)));gap(dealer,9);}pageHeader(dealer,"Барыга · Гром","Сигареты и сгущёнка — внутриигровые жетоны. Курение вредит вашему здоровью.");button(dealer,"Купить сигареты · "+a.rub(CIG_PRICE)+"/пач.",true,()->buyCigarettes());button(dealer,"Гардероб · обмен сигарет на вещи",false,()->{tab=5;render(false);});
         LinearLayout canShop=card(content);pageHeader(canShop,"Сгущёнка · "+state.cans+" бан.","Валюта для приобретения камер. Одна банка = "+a.rub(CAN_PRICE)+" с текущего счёта.");
         button(canShop,"Купить сгущёнку",true,()->buyCansDialog());
         LinearLayout c=card(content);pageHeader(c,"Каталог камер · "+(state.unlockedRoom+1)+"/"+ROOM.length,ROOM[state.room]+" · следующие камеры приобретаются за сгущёнку.");
         for(int i=0;i<ROOM.length;i++){final int tier=i;boolean owned=tier<=state.unlockedRoom;LinearLayout line=row();pad(line,0,9,0,5);RoomPreview preview=new RoomPreview(tier);LinearLayout.LayoutParams previewLp=new LinearLayout.LayoutParams(dp(54),dp(54));previewLp.rightMargin=dp(9);line.addView(preview,previewLp);TextView title=text(ROOM[tier],15,owned?GREEN:PAPER,true);line.addView(title,new LinearLayout.LayoutParams(0,-2,1));line.addView(text(owned?(tier==state.room?"Текущая":"Куплено"):ROOM_COST[tier-1]+" бан.",13,owned?GREEN:ACCENT,true));add(c,line);if(owned&&tier!=state.room)button(c,"Зайти в камеру",false,()->{State n=state.copy();n.room=tier;if(persist(n,0,null)){tab=0;render(false);}});else if(!owned)button(c,tier==state.unlockedRoom+1?"Приобрести":"Сначала предыдущая камера",tier==state.unlockedRoom+1,()->{if(tier!=state.unlockedRoom+1){toast("Сначала улучши предыдущий уровень");return;}buyRoom(tier);});}
         if(state.unlockedRoom==ROOM.length-1)add(c,text("Максимальный уровень камеры",14,GREEN,true));
-        LinearLayout outfits=card(content);pageHeader(outfits,"Одежда и татуировки","Изменяют внешний вид героя на экране камеры.");
-        button(outfits,state.boughtOutfit?(state.outfit==1?"Надет бордовый жилет":"Надеть бордовый жилет"):"Бордовый жилет · 8 000 ₽",!state.boughtOutfit,()->{if(state.boughtOutfit)equip(1,state.tattoo);else buy("Бордовый жилет",8000,n->{n.boughtOutfit=true;n.outfit=1;});});
-        button(outfits,"Надеть базовую одежду",false,()->equip(0,state.tattoo));
-        button(outfits,state.boughtTattoo?(state.tattoo?"Скрыть татуировку":"Показать татуировку"):"Декоративная татуировка · 4 500 ₽",!state.boughtTattoo,()->{if(state.boughtTattoo)equip(state.outfit,!state.tattoo);else buy("Декоративная татуировка",4500,n->{n.boughtTattoo=true;n.tattoo=true;});});
-        LinearLayout hand=card(content);pageHeader(hand,"Предметы в руке","Чётки, чай, кастет и фирменное Жухлое молоко.");for(int i=1;i<HAND.length;i++){final int id=i;boolean owned=(state.handOwned&(1<<(id-1)))!=0;button(hand,owned?(state.hand==id?HAND[id]+" · надето":HAND[id]+" · взять"):HAND[id]+" · "+a.rub(HAND_PRICE[id]),!owned,()->{if((state.handOwned&(1<<(id-1)))!=0)hold(id);else buy(HAND[id],HAND_PRICE[id],n->{n.handOwned|=1<<(id-1);n.hand=id;});});}button(hand,"Убрать предмет",false,()->hold(0));
+        LinearLayout outfits=card(content);pageHeader(outfits,"Одежда и татуировки","Одежда обменивается за сигареты, бонусы суммируются.");
+        button(outfits,"Открыть гардероб",false,()->{tab=5;render(false);});
+        button(outfits,"Кольщик · татуировки за сигареты",false,()->{tab=6;render(false);});
+        LinearLayout hand=card(content);pageHeader(hand,"Предметы в руке","Старые вещи сохранены. Покупки новых временно закрыты, пока готовится реалистичная анимация рук.");for(int i=1;i<HAND.length;i++){final int id=i;boolean owned=(state.handOwned&(1<<(id-1)))!=0;button(hand,owned?(state.hand==id?HAND[id]+" · надето":HAND[id]+" · взять"):HAND[id]+" · "+a.rub(HAND_PRICE[id]),!owned,()->{if((state.handOwned&(1<<(id-1)))!=0)hold(id);else toast("Покупка временно закрыта: готовится новая анимация");});}button(hand,"Убрать предмет",false,()->hold(0));
         LinearLayout goods=card(content);pageHeader(goods,"Предметы для камеры","Укрась комнату или пополни силы.");
         button(goods,state.radio?"Радиоприёмник установлен":"Радиоприёмник · 3 500 ₽",!state.radio,()->{if(state.radio){toast("Уже установлен");return;}buy("Радиоприёмник",3500,n->n.radio=true);});
         button(goods,"Аптечка +50 здоровья · 1 200 ₽",true,()->{if(state.health==100){toast("Здоровье уже полное");return;}buy("Аптечка",1200,n->n.health=Math.min(100,n.health+50));});
         button(goods,"Чай +50 энергии · 900 ₽",true,()->{if(state.energy==100){toast("Энергия уже полная");return;}buy("Чай",900,n->n.energy=Math.min(100,n.energy+50));});}
+    private int selectedZone=0;
+    private void tattooShop(){title(content,"Кольщик");LinearLayout main=card(content);if(tattooArtistArt!=null){ImageView image=new ImageView(a);image.setImageBitmap(tattooArtistArt);image.setScaleType(ImageView.ScaleType.CENTER_CROP);main.addView(image,new LinearLayout.LayoutParams(-1,dp(210)));gap(main,8);}
+        pageHeader(main,"Кольщик · Мастер","Пачки: "+state.cigarettes+" · бонус татуировок +"+state.inkBonus()+" силы. Выбери участок тела и эскиз.");
+        button(main,TAT_ZONES[selectedZone]+"  ▾",true,()->new android.app.AlertDialog.Builder(a).setTitle("Место татуировки").setSingleChoiceItems(TAT_ZONES,selectedZone,(d,w)->{selectedZone=w;d.dismiss();render(false);}).setNegativeButton("Отмена",null).show());
+        if(state.ink[selectedZone]>0)button(main,"Скрыть татуировку · "+TAT_NAMES[state.ink[selectedZone]-1],false,()->{State n=state.copy();n.ink[selectedZone]=0;if(persist(n,0,null))render(true);});
+        for(int i=1;i<=TAT_NAMES.length;i++){final int id=i,zone=selectedZone;LinearLayout c=card(content);LinearLayout line=row();if(tattooFlashArt!=null){View image=new TattooPreview(id);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(66),dp(66));lp.rightMargin=dp(12);line.addView(image,lp);}LinearLayout info=col();line.addView(info,new LinearLayout.LayoutParams(0,-2,1));pageHeader(info,TAT_NAMES[id-1],TAT_DESC[id-1]+" · +"+tattooPower(id)+" силы");add(c,line);
+            boolean owned=(state.inkOwned[zone]&(1L<<id))!=0;button(c,state.ink[zone]==id?"Нанесена":owned?"Показать снова":"Набить · "+tattooCost(id,zone)+" пач.",!owned,()->tattooPurchase(zone,id));}
+        button(content,"Назад в каптёрку",false,()->{tab=4;render(false);});
+    }
+    private void tattooPurchase(int zone,int id){if(state.ink[zone]==id)return;boolean own=(state.inkOwned[zone]&(1L<<id))!=0;int price=tattooCost(id,zone);if(own){State n=state.copy();n.ink[zone]=id;if(persist(n,0,null))render(true);return;}if(state.cigarettes<price){toast("Не хватает "+(price-state.cigarettes)+" пач.");return;}new android.app.AlertDialog.Builder(a).setTitle(TAT_NAMES[id-1]+" · "+TAT_ZONES[zone]).setMessage(TAT_DESC[id-1]+"\nСтоимость: "+price+" пач. · +"+tattooPower(id)+" силы").setNegativeButton("Отмена",null).setPositiveButton("Набить",(d,w)->{if(closed||state.cigarettes<price)return;State n=state.copy();if((n.inkOwned[zone]&(1L<<id))==0){n.cigarettes-=price;n.inkOwned[zone]|=1L<<id;}n.ink[zone]=id;if(persist(n,0,null))render(true);}).show();}
+    private final class TattooPreview extends View{final int id;final Paint paint=new Paint(3);TattooPreview(int id){super(a);this.id=id;setBackground(box(0xffc7b9a1,0xffa99982,8,0xff817665));}protected void onDraw(Canvas c){if(tattooFlashArt==null)return;int w=tattooFlashArt.getWidth()/4,h=tattooFlashArt.getHeight()/4,k=id-1;Rect src=new Rect(k%4*w,k/4*h,(k%4+1)*w,(k/4+1)*h);c.drawBitmap(tattooFlashArt,src,new RectF(3,3,getWidth()-3,getHeight()-3),paint);}}
+    private void wardrobe(){
+        title(content,"Гардероб");LinearLayout preview=card(content);Scene picture=new Scene(state,true);preview.addView(picture,new LinearLayout.LayoutParams(-1,dp(255)));pageHeader(preview,"Сила "+state.power()+" · бонус +"+state.gearBonus(),"Баланс: "+state.cigarettes+" пач. · Каждая надетая вещь увеличивает силу.");
+        button(preview,"Купить сигареты у барыги",false,()->{tab=4;render(false);});
+        for(int slot=0;slot<4;slot++){final int cat=slot;LinearLayout c=card(content);pageHeader(c,CATEGORIES[cat],itemName(cat,state.equipped[cat],state.hero)+" · +"+itemBonus(cat,state.equipped[cat])+" силы");
+            button(c,"Выбрать / обменять",true,()->chooseGear(cat));
+            if(state.equipped[cat]!=0||state.legacyClothes)button(c,"Снять",false,()->setGear(cat,0));
+        }
+        button(content,"Назад в каптёрку",false,()->{tab=4;render(false);});
+    }
+    private int selectedGear=0;
+    private void chooseGear(int slot){selectedGear=slot;tab=7;render(false);}
+    private void gearCatalog(){int slot=selectedGear;title(content,CATEGORIES[slot]);button(content,"‹ Гардероб",false,()->{tab=5;render(false);});gap(content,8);
+        for(int i=1;i<=itemCount(slot);i++){final int id=i;LinearLayout c=card(content);LinearLayout line=row();View photo=new GearPreview(slot,id,state.hero);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(82),dp(73));lp.rightMargin=dp(12);line.addView(photo,lp);LinearLayout info=col();line.addView(info,new LinearLayout.LayoutParams(0,-2,1));pageHeader(info,itemName(slot,id,state.hero),"+ "+itemBonus(slot,id)+" силы · "+itemCost(slot,id)+" пач.");add(c,line);boolean own=(state.purchased[slot]&(1L<<id))!=0;button(c,state.equipped[slot]==id?"Надето":own?"Надеть":"Обменять",!own,()->purchaseGear(slot,id));}
+    }
+    private void purchaseGear(int slot,int id){if(id==0||(state.purchased[slot]&(1L<<id))!=0){setGear(slot,id);return;}int price=itemCost(slot,id);if(state.cigarettes<price){toast("Не хватает "+(price-state.cigarettes)+" пач.");return;}new android.app.AlertDialog.Builder(a).setTitle(itemName(slot,id,state.hero)).setMessage("Обменять "+price+" пач. на вещь? Бонус силы +"+itemBonus(slot,id)).setNegativeButton("Отмена",null).setPositiveButton("Обменять",(q,w)->{if(closed||state.cigarettes<price)return;State n=state.copy();if((n.purchased[slot]&(1L<<id))==0){n.cigarettes-=price;n.purchased[slot]|=1L<<id;}n.equipped[slot]=id;n.legacyClothes=false;if(persist(n,0,null)){toast("Вещь надета");render(true);}}).show();}
+    private final class GearPreview extends View{final int slot,id,hero;final Paint paint=new Paint(3);GearPreview(int slot,int id,int hero){super(a);this.slot=slot;this.id=id;this.hero=hero;setBackground(box(0xff4b524f,0xff29332f,9,0xff65726a));}protected void onDraw(Canvas c){Bitmap art=slot==0?shoeArt:wardrobeArt;if(art==null)return;Rect src;if(slot==0){int w=art.getWidth()/4,h=art.getHeight()/4,k=id-1;src=new Rect(k%4*w,k/4*h,(k%4+1)*w,(k/4+1)*h);}else{int w=art.getWidth()/4,h=art.getHeight()/2,col=slot==1?0:id>BRANDS.length?1:itemCost(slot,id)>=30?3:2;float top=slot==1?.35f:slot==2?.48f:.19f,bottom=slot==1?.65f:slot==2?.92f:.49f;src=new Rect(col*w+w/5,hero*h+(int)(h*top),(col+1)*w-w/5,hero*h+(int)(h*bottom));}c.drawBitmap(art,src,new RectF(3,3,getWidth()-3,getHeight()-3),paint);}}
+    private void setGear(int slot,int id){if(id!=0&&(state.purchased[slot]&(1L<<id))==0)return;State n=state.copy();n.equipped[slot]=id;n.legacyClothes=false;if(persist(n,0,null))render(true);}
+    private void buyCigarettes(){LinearLayout wrap=col();pad(wrap,16,10,16,16);add(wrap,text("Цена пачки: "+a.rub(CIG_PRICE)+" · только игровые рубли",14,BG,true));add(wrap,text("Курение вредит вашему здоровью.",13,BG,false));EditText input=new EditText(a);input.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(7)});input.setText("10");add(wrap,input);TextView total=text("К оплате: "+a.rub(10L*CIG_PRICE),15,BG,true);add(wrap,total);input.addTextChangedListener(new android.text.TextWatcher(){public void beforeTextChanged(CharSequence t,int a,int b,int c){}public void onTextChanged(CharSequence t,int a,int b,int c){try{total.setText("К оплате: "+PrisonGame.this.a.rub(Long.parseLong(t.toString())*CIG_PRICE));}catch(Exception e){total.setText("Укажи количество");}}public void afterTextChanged(android.text.Editable e){}});
+        android.app.AlertDialog d=new android.app.AlertDialog.Builder(a).setTitle("Жухлые сигареты").setView(wrap).setNegativeButton("Отмена",null).setPositiveButton("Купить",null).create();d.setOnShowListener(x->d.getButton(-1).setOnClickListener(v->{try{int count=Integer.parseInt(input.getText().toString());if(closed||count<=0||count>MAX_CIG-state.cigarettes){input.setError("Проверь количество");return;}long price=(long)count*CIG_PRICE;if(a.balance<price||!Double.isFinite(a.balance)){input.setError("Недостаточно рублей");return;}State n=state.copy();n.cigarettes+=count;if(persist(n,-price,"Игровые сигареты ×"+count)){d.dismiss();render(true);}}catch(Exception e){input.setError("Введи целое число");}}));d.show();}
     private void buyRoom(int tier){
         if(tier!=state.unlockedRoom+1||tier>=ROOM.length)return;int price=ROOM_COST[tier-1];
         if(state.cans<price){toast("Не хватает "+(price-state.cans)+" банок сгущёнки");buyCansDialog();return;}
@@ -199,7 +248,7 @@ final class PrisonGame {
     private void equip(int clothes,boolean tattoo){State n=state.copy();n.outfit=n.boughtOutfit?clothes:0;n.tattoo=n.boughtTattoo&&tattoo;if(persist(n,0,null))render(true);}
     private void hold(int id){if(id<0||id>=HAND.length||id>0&&(state.handOwned&(1<<(id-1)))==0)return;State n=state.copy();n.hand=id;if(persist(n,0,null))render(true);}
     private void handPicker(){ArrayList<String> labels=new ArrayList<>();ArrayList<Integer> ids=new ArrayList<>();for(int i=0;i<HAND.length;i++)if(i==0||(state.handOwned&(1<<(i-1)))!=0){ids.add(i);labels.add((state.hand==i?"✓  ":"")+HAND[i]);}new android.app.AlertDialog.Builder(a).setTitle("Что держать в руке").setItems(labels.toArray(new String[0]),(d,w)->hold(ids.get(w))).setNegativeButton("Закрыть",null).setPositiveButton("В лавку",(d,w)->{tab=4;render(false);}).show();}
-    private void inventory(){LinearLayout items=col();pad(items,15,10,15,15);add(items,text("Базовая одежда: есть",16,BG,true));add(items,text("Бордовый жилет: "+(state.boughtOutfit?"есть":"не куплен"),15,BG,false));add(items,text("Татуировка: "+(state.boughtTattoo?"есть":"не куплена"),15,BG,false));add(items,text("Радиоприёмник: "+(state.radio?"установлен":"не куплен"),15,BG,false));add(items,text("В правой руке: "+HAND[state.hand],15,BG,true));for(int i=1;i<HAND.length;i++)if((state.handOwned&(1<<(i-1)))!=0)add(items,text("• "+HAND[i],14,BG,false));new android.app.AlertDialog.Builder(a).setTitle("Инвентарь").setView(items).setNegativeButton("Закрыть",null).setPositiveButton("Открыть лавку",(d,w)->{tab=4;render(false);}).show();}
+    private void inventory(){LinearLayout items=col();pad(items,15,10,15,15);add(items,text("Сигареты: "+state.cigarettes+" пач.",16,BG,true));for(int i=0;i<4;i++)add(items,text(itemName(i,state.equipped[i],state.hero),14,BG,false));add(items,text("Бордовый жилет: "+(state.boughtOutfit?"есть":"не куплен"),15,BG,false));add(items,text("Татуировка: "+(state.boughtTattoo?"есть":"не куплена"),15,BG,false));add(items,text("Радиоприёмник: "+(state.radio?"установлен":"не куплен"),15,BG,false));add(items,text("В правой руке: "+HAND[state.hand],15,BG,true));for(int i=1;i<HAND.length;i++)if((state.handOwned&(1<<(i-1)))!=0)add(items,text("• "+HAND[i],14,BG,false));new android.app.AlertDialog.Builder(a).setTitle("Инвентарь").setView(items).setNegativeButton("Закрыть",null).setPositiveButton("Открыть лавку",(d,w)->{tab=4;render(false);}).show();}
 
     static final class Badge extends View {
         final Paint p=new Paint(3);Badge(android.content.Context c){super(c);}
@@ -208,7 +257,7 @@ final class PrisonGame {
 
     private final class RoomPreview extends View {
         final int tier;final Paint p=new Paint(3);RoomPreview(int tier){super(a);this.tier=tier;}
-        @Override protected void onDraw(Canvas c){Bitmap art=tier>=8&&rooms3!=null?rooms3:tier>=4&&rooms2!=null?rooms2:rooms;if(art==null)return;int w=art.getWidth()/2,h=art.getHeight()/2,i=tier%4;Rect src=new Rect(i%2*w+2,i/2*h+2,(i%2+1)*w-2,(i/2+1)*h-2);p.setFilterBitmap(true);c.drawBitmap(art,src,new RectF(0,0,getWidth(),getHeight()),p);}
+        @Override protected void onDraw(Canvas c){Bitmap anim=tier==1?poor2Art:tier==9?tvArt:motionArt;int ri=tier==0?0:tier==8?1:tier==10?2:tier==11?3:-1;if(anim!=null&&(tier==1||tier==9||ri>=0)){int n=tier==1||tier==9?2:4;int w=anim.getWidth()/n,h=anim.getHeight()/n;int row=ri<0?0:ri;c.drawBitmap(anim,new Rect(0,row*h,w,(row+1)*h),new RectF(0,0,getWidth(),getHeight()),p);return;}Bitmap art=tier>=8&&rooms3!=null?rooms3:tier>=4&&rooms2!=null?rooms2:rooms;if(art==null)return;int w=art.getWidth()/2,h=art.getHeight()/2,i=tier%4;Rect src=new Rect(i%2*w+2,i/2*h+2,(i%2+1)*w-2,(i/2+1)*h-2);p.setFilterBitmap(true);c.drawBitmap(art,src,new RectF(0,0,getWidth(),getHeight()),p);}
     }
 
     /** Hand-rendered, original layered cell illustration and optional painted character atlas. */
@@ -222,10 +271,12 @@ final class PrisonGame {
         void oval(Canvas c,float x,float y,float w,float h,int color){fill(color);c.drawOval(x,y,x+w,y+h,p);}
         void line(Canvas c,float x1,float y1,float x2,float y2,float stroke,int color){fill(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(stroke);p.setStrokeCap(Paint.Cap.ROUND);c.drawLine(x1,y1,x2,y2,p);p.setStyle(Paint.Style.FILL);}
         void poly(Canvas c,int color,float... q){fill(color);Path path=new Path();path.moveTo(q[0],q[1]);for(int i=2;i<q.length;i+=2)path.lineTo(q[i],q[i+1]);path.close();c.drawPath(path,p);}
-        @Override protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;c.save();c.drawColor(BG);float scale=Math.min(w/(selectionOnly?280f:440f),h/340f);c.translate((w-440*scale)/2,(h-340*scale)/2);c.scale(scale,scale);
+        @Override protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();if(w<=0||h<=0)return;c.save();c.drawColor(BG);float scale=Math.min(w/(selectionOnly?310f:440f),h/340f);c.translate((w-440*scale)/2,(h-340*scale)/2);c.scale(scale,scale);
             grad(0,0,350,260,s.room>=2?0xff536359:0xff38464a,s.room>=2?0xff263a39:0xff17272c);c.drawRect(0,0,440,340,p);
             Bitmap stage=s.room>=8&&rooms3!=null?rooms3:s.room>=4&&rooms2!=null?rooms2:rooms;
-            if(!selectionOnly&&stage!=null&&!stage.isRecycled()){
+            boolean integrated=!selectionOnly&&drawIntegratedRoom(c,s.room);
+            if(integrated){ /* complete illustrated frames, no floating overlays */ }
+            else if(!selectionOnly&&stage!=null&&!stage.isRecycled()){
                 int rw=stage.getWidth()/2,rh=stage.getHeight()/2;int ri=s.room>=8&&rooms3==null?3:s.room>=4&&rooms2==null?3:s.room%4;int col=ri%2,row=ri/2;Rect region=new Rect(col*rw+2,row*rh+2,(col+1)*rw-2,(row+1)*rh-2);fill(Color.WHITE);p.setFilterBitmap(true);c.drawBitmap(stage,region,new RectF(0,0,440,340),p);p.setFilterBitmap(false);
                 if(s.radio&&s.room<8){rect(c,350,165,48,20,3,0xff292e2d);rect(c,353,168,26,13,2,0xff161e20);for(int i=0;i<3;i++)line(c,357,171+i*4,377,171+i*4,1,0xff7c8278);oval(c,384,170,9,9,0xffaea994);line(c,387,165,397,143,1.3f,0xffaeb9a3);}
             }else if(!selectionOnly){
@@ -247,99 +298,36 @@ final class PrisonGame {
                 line(c,220,0,220,15,2,0xff11171a);poly(c,0xffb4a07d,204,16,236,16,248,32,192,32);oval(c,194,29,52,7,0xffe9ca8a);
                 p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(220,42,170,new int[]{0x33f6c97b,0x00f6c97b},null,Shader.TileMode.CLAMP));c.drawCircle(220,42,170,p);p.setShader(null);
             }else{rect(c,50,22,340,296,22,0x293d5053);}
-            if(!selectionOnly){if(s.room<=1)poorRoomMotion(c);if(s.room==8&&rooms3!=null)catTail(c);if(s.room==9&&rooms3!=null)television(c);if(s.room==10&&rooms3!=null)flagMotion(c);if(s.room==11&&rooms3!=null)kitchenSteam(c);}
-            float move=(float)Math.sin(SystemClock.uptimeMillis()/1150.0)*1.3f;
-            c.save();c.translate(!selectionOnly&&s.room>=4&&s.room<8&&rooms2!=null?49:0,move);oval(c,139,295,162,20,0x70111818);
-            if(heroes!=null&&!heroes.isRecycled()){
-                int sw=heroes.getWidth()/2,sh=heroes.getHeight()/2;src.set(s.outfit*sw,s.hero*sh,(s.outfit+1)*sw,(s.hero+1)*sh);if(!selectionOnly&&rooms!=null)dst.set(95,76,345,326);else dst.set(80,35,360,315);
-                fill(Color.WHITE);p.setFilterBitmap(true);c.drawBitmap(heroes,src,dst,p);p.setFilterBitmap(false);
-                if(s.tattoo){float tx=rooms!=null&&!selectionOnly?178:177,ty=rooms!=null&&!selectionOnly?194:181;fill(0xff26373a);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);c.drawCircle(tx,ty,5,p);c.drawCircle(tx,ty,2,p);p.setStyle(Paint.Style.FILL);}
+            c.save();float shift=!integrated&&!selectionOnly&&s.room>=4&&s.room<8&&rooms2!=null?49:0;if(integrated&&s.room==11)shift=-65;if(integrated&&s.room==10)shift=-55;if(integrated&&s.room==9)shift=-45;c.translate(shift,0);
+            if(wardrobeArt!=null&&!wardrobeArt.isRecycled()){
+                RectF heroDest=selectionOnly?new RectF(75,35,365,325):new RectF(95,76,345,326);
+                if(integrated&&!selectionOnly&&stoolArt!=null){fill(Color.WHITE);p.setFilterBitmap(true);c.drawBitmap(stoolArt,null,new RectF(146,219,294,326),p);}
+                drawWardrobe(c,heroDest);
+                drawInk(c,heroDest);
+            }else if(heroes!=null&&!heroes.isRecycled()){
+                int sw=heroes.getWidth()/2,sh=heroes.getHeight()/2;src.set(s.outfit*sw,s.hero*sh,(s.outfit+1)*sw,(s.hero+1)*sh);dst.set(95,76,345,326);fill(Color.WHITE);p.setFilterBitmap(true);c.drawBitmap(heroes,src,dst,p);
             }else drawPerson(c);
-            if(!selectionOnly)drawHand(c);
-            c.restore();c.restore();if(isShown())postInvalidateDelayed(40);
+            c.restore();c.restore();if(isShown()&&!selectionOnly)postInvalidateDelayed(100);
         }
-        private void poorRoomMotion(Canvas c){
-            float t=SystemClock.uptimeMillis()/1000f;
-            // Small corroded pipe and water droplets, then ripples on the floor.
-            line(c,410,-2,410,67,9,0xff293233);line(c,407,-2,407,66,2,0xff7c8581);line(c,410,66,385,66,9,0xff4c5550);line(c,385,66,385,78,8,0xff454e4a);rect(c,402,26,16,6,2,0xff676e66);rect(c,378,74,14,7,2,0xff6d7770);
-            for(int i=0;i<2;i++){float phase=(t*.63f+i*.50f)%1f;float y=82+phase*phase*172;oval(c,383,y,4,8,Color.argb((int)(210*(1-phase*.3f)),137,193,206));line(c,384,y+1,384,y+4,1,0xffd0ece8);}
-            oval(c,369,253,34,8,0x765c8d90);for(int i=0;i<2;i++){float phase=(t*.63f+i*.5f)%1;fill(Color.argb((int)(130*(1-phase)),158,204,205));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);c.drawOval(386-phase*18,257-phase*4,386+phase*18,257+phase*4,p);p.setStyle(Paint.Style.FILL);}
-            // Original small rats cross the foreground in opposite directions.
-            float progress=(t*.115f)%1f,other=(t*.09f+.45f)%1f;
-            rat(c,-34+progress*508,288+(float)Math.sin(t*2)*2,false,t);
-            rat(c,474-other*508,315+(float)Math.sin(t*1.6)*2,true,t+1.9f);
+        private boolean drawIntegratedRoom(Canvas c,int room){
+            Bitmap art=null;int cols=4,rows=4,frame=0,ri=-1;long tick=SystemClock.uptimeMillis();
+            if(room==1&&poor2Art!=null){art=poor2Art;cols=rows=2;int index=(int)((tick/420)%4);ri=index/2;frame=index%2;}
+            else if(room==9&&tvArt!=null){art=tvArt;cols=rows=2;int index=(int)((tick/2200)%4);ri=index/2;frame=index%2;}
+            else if(motionArt!=null&&(room==0||room==8||room==10||room==11)){art=motionArt;ri=room==0?0:room==8?1:room==10?2:3;int q=(int)((tick/(room==0?420:500))%6);frame=q<=3?q:6-q;}
+            if(art==null)return false;int w=art.getWidth()/cols,h=art.getHeight()/rows;int crop=Math.max(0,(w-Math.round(h*440f/340f))/2);fill(Color.WHITE);p.setFilterBitmap(true);c.drawBitmap(art,new Rect(frame*w+crop+1,ri*h+1,(frame+1)*w-crop-1,(ri+1)*h-1),new RectF(0,0,440,340),p);return true;
         }
-        private void rat(Canvas c,float x,float y,boolean left,float t){
-            c.save();c.translate(x,y);if(left)c.scale(-1,1);
-            oval(c,-14,9,35,5,0x75131a19);
-            Path tail=new Path();tail.moveTo(-11,5);tail.cubicTo(-22,8,-27,3+(float)Math.sin(t*7)*4,-33,2+(float)Math.sin(t*6)*3);
-            fill(0xff927e70);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);c.drawPath(tail,p);p.setStyle(Paint.Style.FILL);
-            grad(-12,-7,15,12,0xff918a7f,0xff424745);c.drawOval(-13,-6,13,10,p);oval(c,8,-5,13,10,0xff73746b);poly(c,0xff77776e,16,-3,24,1,15,5);oval(c,10,-10,7,8,0xff94887c);oval(c,12,-8,3,4,0xff65584f);oval(c,17,-2,2,2,0xff121716);
-            line(c,22,1,26,0,1,0xffab8b7b);for(int i=0;i<2;i++){float f=(float)Math.sin(t*19+i*Math.PI)*4;line(c,-5+i*13,6,-5+i*13+f,12,1.8f,0xffa09882);}
-            c.restore();
+        private void drawWardrobe(Canvas c,RectF d){
+            int w=wardrobeArt.getWidth()/4,h=wardrobeArt.getHeight()/2,sy=s.hero*h;
+            int top=s.legacyClothes&&s.equipped[3]==0?(s.outfit==1?3:2):s.equipped[3]==0?0:s.equipped[3]>BRANDS.length?1:itemCost(3,s.equipped[3])>=30?3:2;
+            int bottom=s.legacyClothes&&s.equipped[2]==0?(s.outfit==1?3:2):s.equipped[2]==0?0:s.equipped[2]>BRANDS.length?1:itemCost(2,s.equipped[2])>=30?3:2;
+            int feet=s.legacyClothes&&s.equipped[0]==0?2:s.equipped[0]==0?0:itemCost(0,s.equipped[0])>=30?3:2;
+            float split=.475f,foot=.90f;
+            drawWardrobeStrip(c,d,top,0,split,w,h,sy);drawWardrobeStrip(c,d,bottom,split,foot,w,h,sy);drawWardrobeStrip(c,d,feet,foot,1,w,h,sy);
         }
-        private void catTail(Canvas c){
-            float t=SystemClock.uptimeMillis()/1000f;
-            // A soft swish from the tail on the cushion, kept in the cat's original color palette.
-            float sway=(float)Math.sin(t*1.6f)*5;
-            Path tail=new Path();tail.moveTo(20,174);tail.cubicTo(5,178,4,191+sway,19,191+sway);tail.quadTo(33,192+sway,39,184+sway*.5f);
-            fill(0xff9a4f20);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(8);c.drawPath(tail,p);
-            p.setColor(0xffd48a43);p.setStrokeWidth(5);c.drawPath(tail,p);
-            p.setColor(0xffb16a32);p.setStrokeWidth(2);c.drawPath(tail,p);p.setStyle(Paint.Style.FILL);
-        }
-        private void television(Canvas c){
-            float t=SystemClock.uptimeMillis()/1000f;
-            // Animated fictional in-game bank advertisement on the actual TV screen.
-            c.save();Matrix m=new Matrix();float[] from={0,0,200,0,200,100,0,100};float[] to={269,49,430,28,430,114,269,116};m.setPolyToPoly(from,0,to,0,4);c.concat(m);c.clipRect(0,0,200,100);
-            grad(0,0,200,100,0xff5d0c28,0xff0f1929);c.drawRect(0,0,200,100,p);
-            float sweep=(t*38)%245-45;grad(sweep,0,sweep+45,0,0x00ffffff,0x22ffb3a5);c.drawRect(sweep,0,sweep+45,100,p);
-            for(int i=0;i<15;i++){float x=(i*41+t*6)%200,y=8+(i*19)%84;oval(c,x,y,1.4f,1.4f,0x80eac78b);}
-            fill(Color.WHITE);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextAlign(Paint.Align.CENTER);
-            int phase=(int)(t/4)%3;
-            if(phase==0){rect(c,82,9,36,36,8,0xffd2294d);fill(Color.WHITE);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(27);c.drawText("Ж",100,36,p);p.setTextSize(16);c.drawText("ЖУХЛЫЙ БАНК",100,66,p);p.setTextSize(9);c.drawText("ТВОИ ВИРТУАЛЬНЫЕ ВОЗМОЖНОСТИ",100,82,p);}
-            else if(phase==1){rect(c,57,9,86,42,7,0xff9c2145);rect(c,64,17,13,10,2,0xffe6c690);fill(Color.WHITE);p.setTextSize(17);c.drawText("Ж",126,36,p);p.setTextSize(18);c.drawText("ЛУЧШИЙ БАНК",100,70,p);p.setTextSize(15);c.drawText("РОССИИ",100,89,p);}
-            else{fill(0xffe0bc79);p.setTextSize(22);c.drawText("ЖУХЛЫЙ",100,37,p);p.setTextSize(22);c.drawText("БАНК",100,62,p);p.setTextSize(10);c.drawText("ИГРАЙ • КОПИ • РАЗВИВАЙСЯ",100,84,p);}
-            p.setTextAlign(Paint.Align.LEFT);c.restore();
-        }
-        private void flagMotion(Canvas c){
-            float t=SystemClock.uptimeMillis()/1000f;
-            // A hanging tricolor, rippling gently as if air comes through the window.
-            float startY=27, height=184;
-            int[] colors={0xffeeeeeb,0xff2253ad,0xffb7222e};
-            for(int band=0;band<3;band++){
-                float top=startY+height*band/3f,bottom=startY+height*(band+1)/3f;
-                Path cloth=new Path();
-                for(int j=0;j<=12;j++){float u=j/12f;float edge=378+5*u;float span=9+42*((top-startY)/height);float x=edge+span*u+(float)Math.sin(t*2.7+u*5+band*.6)*5*u;float y=top+u*8+(float)Math.sin(t*2.8+u*6+band)*4*u;if(j==0)cloth.moveTo(x,y);else cloth.lineTo(x,y);}
-                for(int j=12;j>=0;j--){float u=j/12f;float edge=378+5*u;float span=9+42*((bottom-startY)/height);float x=edge+span*u+(float)Math.sin(t*2.7+u*5+(band+1)*.6)*5*u;float y=bottom+u*8+(float)Math.sin(t*2.8+u*6+band+1)*4*u;cloth.lineTo(x,y);}cloth.close();
-                int col=colors[band];grad(378,top,427,bottom,col,BankAppearance.blend(col,0xff18231f,.31f));c.drawPath(cloth,p);
-            }
-            line(c,378,20,378,215,1.2f,0xffb5a16f);
-        }
-        private void kitchenSteam(Canvas c){float t=SystemClock.uptimeMillis()/1000f;for(int i=0;i<6;i++){float phase=(t*.55f+i*.17f)%1f;float y=136-phase*62;float x=407+(float)Math.sin(t*1.3+i)*8;float r=4+phase*12;fill(Color.argb((int)(35*(1-phase)),222,229,227));p.setShader(new RadialGradient(x,y,r,new int[]{p.getColor(),0x00ffffff},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r,p);p.setShader(null);}float stir=(float)Math.sin(t*2.7)*3;line(c,395+stir*.3f,102,402+stir,131,2.1f,0xffaa784e);oval(c,392+stir*.3f,100,5,5,0xffc19b7c);}
-        private void drawHand(Canvas c){
-            if(s.hand==0)return;
-            float time=SystemClock.uptimeMillis()/1000f;
-            float x=heroes!=null?(rooms!=null?201:197):163,y=heroes!=null?(rooms!=null?215:190):207;
-            c.save();c.translate(x,y);c.rotate((float)Math.sin(time*1.7)*3f);
-            if(s.hand==1){
-                // loop rotates slowly through the hand while its tail swings
-                float phase=time*2.7f;
-                fill(0xff5d4834);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.3f);c.drawOval(-8,-2,8,22,p);p.setStyle(Paint.Style.FILL);
-                for(int i=0;i<13;i++){double a=i*Math.PI*2/13+phase;float xx=(float)Math.cos(a)*7,yy=10+(float)Math.sin(a)*12;oval(c,xx-2,yy-2,4,4,0xff463025);oval(c,xx-1.6f,yy-1.5f,1.7f,1.5f,0xffd0ad7b);}
-                float end=(float)Math.sin(time*2.2)*4;line(c,0,22,end,31,1.6f,0xffad8650);oval(c,end-2.5f,28,5,5,0xff9a6943);
-            }else if(s.hand==2){
-                c.translate(-5,-6);
-                fill(0xffa4aba1);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3.5f);c.drawOval(9,-7,22,10,p);p.setStyle(Paint.Style.FILL);
-                grad(-12,-13,15,12,0xffe6e2d4,0xff7c948f);c.drawRoundRect(-13,-12,14,15,5,5,p);oval(c,-13,-15,27,7,0xff583221);line(c,-9,-9,10,-9,1,0xffc7cfbc);
-                for(int i=0;i<3;i++){float shift=(time*9+i*7)%21;int alpha=(int)(125*(1-shift/21));line(c,-6+i*6,-15-shift,-8+i*6+(float)Math.sin(time+i)*3,-21-shift,1.3f,Color.argb(alpha,228,235,222));}
-            }else if(s.hand==3){
-                c.translate(-3,-2);c.rotate(-12);grad(-13,-9,18,14,0xffd4ba7e,0xff775933);c.drawRoundRect(-15,-8,16,11,5,5,p);for(int i=0;i<4;i++){oval(c,-12+i*7,-5,5,6,0xff3a3028);line(c,-10+i*7,4,-7+i*7,4,1,0xffe4c78c);}rect(c,-11,11,23,4,2,0xff9e8659);
-            }else if(s.hand==4){
-                c.translate(-7,-12);c.rotate((float)Math.sin(time*1.5)*5);
-                grad(-10,-19,10,22,0xfff8f2d8,0xffb5c3c0);c.drawRoundRect(-10,-13,10,22,5,5,p);rect(c,-5,-22,10,10,3,0xffe9e9d8);rect(c,-6,-25,12,5,2,0xff9b3446);rect(c,-10,-4,20,19,1,0xff9b3446);
-                fill(Color.WHITE);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(5.2f);c.drawText("ЖУХЛОЕ",0,3,p);c.drawText("МОЛОКО",0,9,p);p.setTextAlign(Paint.Align.LEFT);
-            }
-            c.restore();
+        private void drawWardrobeStrip(Canvas c,RectF d,int col,float from,float to,int w,int h,int sy){fill(Color.WHITE);p.setFilterBitmap(true);int x=col*w;Rect source=new Rect(x,sy+Math.round(h*from),x+w,sy+Math.round(h*to));RectF target=new RectF(d.left,d.top+d.height()*from,d.right,d.top+d.height()*to);c.drawBitmap(wardrobeArt,source,target,p);}
+        private void drawInk(Canvas c,RectF d){if(tattooFlashArt==null)return;float[][] pos={{.36f,.455f},{.64f,.455f},{.29f,.30f},{.71f,.30f},{.50f,.34f},{.25f,.76f},{.75f,.76f}};int w=tattooFlashArt.getWidth()/4,h=tattooFlashArt.getHeight()/4;
+            for(int i=0;i<pos.length;i++){int id=s.ink[i];if(id==0)continue;boolean topCovered=s.legacyClothes||s.equipped[3]>0,shorts=!s.legacyClothes&&(s.equipped[2]==0||s.equipped[2]>BRANDS.length);if(i==4&&(topCovered||s.hero==1)||i>=5&&!shorts||i>=2&&i<=3&&topCovered&&s.equipped[3]<=BRANDS.length)continue;
+                int k=id-1;float x=d.left+d.width()*pos[i][0],y=d.top+d.height()*pos[i][1],r=i==4?d.width()*.071f:d.width()*.040f;fill(Color.WHITE);p.setAlpha(175);p.setFilterBitmap(true);c.save();c.rotate(i==0?-20:i==1?20:0,x,y);c.drawBitmap(tattooFlashArt,new Rect(k%4*w,k/4*h,(k%4+1)*w,(k/4+1)*h),new RectF(x-r,y-r,x+r,y+r),p);c.restore();p.setAlpha(255);}
         }
         private void drawPerson(Canvas c){
             int skin=s.hero==0?0xffc28c65:0xffad795a, lightSkin=s.hero==0?0xffe8bc92:0xffd8ab85, shade=0xff704a38;
