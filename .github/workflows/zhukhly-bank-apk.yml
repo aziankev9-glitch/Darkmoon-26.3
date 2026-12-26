@@ -31,27 +31,49 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Restore signing key from repository secret
+      - name: Build non-debuggable release APK
+        working-directory: ZhukhlyBank
+        run: gradle --no-daemon --stacktrace :app:assembleRelease
+      - name: Sign release with persistent key and verify actual APK
         env:
           SIGNING_KEY_B64: ${{ secrets.ZHUKHLY_SIGNING_KEY_B64 }}
+          EXPECTED_CERT: a23a6d16e6d11775f356ff464cecff34e90a1724fd8b90771d0e8dfa122e757b
         run: |
+          set -euo pipefail
           if [ -z "$SIGNING_KEY_B64" ]; then
-            echo "::error::Missing ZHUKHLY_SIGNING_KEY_B64. Configure a persistent signing key before publishing an APK."
+            echo "::error::Missing the persistent bank signing key"
             exit 1
           fi
-          mkdir -p "$HOME/.android"
-          printf '%s' "$SIGNING_KEY_B64" | base64 -d > "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
-      - name: Print signing certificate fingerprint
-        run: keytool -list -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | grep SHA256
-      - name: Build APK
-        working-directory: ZhukhlyBank
-        run: gradle --no-daemon --stacktrace :app:assembleDebug
+          umask 077
+          KEY=$(mktemp)
+          trap 'rm -f "$KEY"' EXIT
+          printf '%s' "$SIGNING_KEY_B64" | base64 -d > "$KEY"
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          INPUT="ZhukhlyBank/app/build/outputs/apk/release/app-release-unsigned.apk"
+          mkdir -p dist
+          "$TOOLS/zipalign" -f -P 16 4 "$INPUT" dist/aligned.apk
+          "$TOOLS/apksigner" sign --ks "$KEY" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out dist/app-release.apk dist/aligned.apk
+          "$TOOLS/apksigner" verify --verbose --print-certs dist/app-release.apk | tee dist/certificate.txt
+          ACTUAL=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' dist/certificate.txt | head -1)
+          if [ "$ACTUAL" != "$EXPECTED_CERT" ]; then
+            echo "::error::APK signing certificate differs from the permanent bank certificate"
+            exit 1
+          fi
+          "$TOOLS/aapt" dump badging dist/app-release.apk > dist/badging.txt
+          "$TOOLS/aapt" dump permissions dist/app-release.apk > dist/permissions.txt
+          if grep -q '^application-debuggable' dist/badging.txt || grep -q 'android.permission.REQUEST_INSTALL_PACKAGES' dist/permissions.txt; then
+            echo "::error::Unexpected debugging or package installation permission"
+            exit 1
+          fi
+          rm -f dist/aligned.apk dist/*.idsig
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: ZhukhlyBank-debug-apk
-          path: ZhukhlyBank/app/build/outputs/apk/debug/app-debug.apk
+          name: ZhukhlyBank-release-apk
+          path: |
+            dist/app-release.apk
+            dist/certificate.txt
+            dist/permissions.txt
           if-no-files-found: error
       - name: Publish versioned GitHub Release
         if: success() && github.ref == 'refs/heads/main'
@@ -60,7 +82,7 @@ jobs:
         run: |
           VERSION=$(sed -n "s/.*versionName '\([^']*\)'.*/\1/p" ZhukhlyBank/app/build.gradle | head -1)
           TAG="v${VERSION}"
-          cp ZhukhlyBank/app/build/outputs/apk/debug/app-debug.apk "ZhukhlyBank-${VERSION}.apk"
+          cp dist/app-release.apk "ZhukhlyBank-${VERSION}.apk"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "ZhukhlyBank-${VERSION}.apk" --clobber
           else

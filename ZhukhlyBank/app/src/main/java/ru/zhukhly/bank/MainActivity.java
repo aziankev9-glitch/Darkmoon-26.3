@@ -432,35 +432,15 @@ public class MainActivity extends Activity {
  button("Продолжить",()->{String digits=phone.getText().toString().replaceAll("[^0-9]","");if(digits.length()!=11||(digits.charAt(0)!='7'&&digits.charAt(0)!='8')){phone.setError("Нужен номер из 11 цифр");return;}if(banks.getSelectedItemPosition()==0){Toast.makeText(this,"Выбери банк",Toast.LENGTH_SHORT).show();return;}double value;try{value=Double.parseDouble(amount.getText().toString().replace(',','.'));}catch(Exception e){amount.setError("Укажи сумму");return;}if(!Double.isFinite(value)||value<=0||value>balance){amount.setError("Неверная сумма");return;}final double sum=Math.round(value*100)/100.0;if(sum<.01){amount.setError("Минимум 0,01 ₽");return;}String bank=banks.getSelectedItem().toString();String number=phone.getText().toString();((android.view.inputmethod.InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(amount.getWindowToken(),0);amount.clearFocus();confirmTransfer(bank,number,sum);});
  }
  void edit(String title,boolean nickname){EditText input=new EditText(this);input.setSingleLine(true);input.setText(nickname?nick:owner);new AlertDialog.Builder(this).setTitle(title).setView(input).setNegativeButton("Отмена",null).setPositiveButton("Сохранить",(d,w)->{String v=input.getText().toString().trim();if(!v.isEmpty()){if(nickname)nick=v;else owner=v;save();show("Профиль");}}).show();}
- void checkBankUpdate(boolean manual){if(!manual&&System.currentTimeMillis()-getPreferences(0).getLong("updateCheck",0)<86400000L)return;new Thread(()->{String message=null;String apkUrl=null;String releaseName=null;try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/aziankev9-glitch/Darkmoon-26.3/releases/latest").openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","ZhukhlyBank-Android");int status=c.getResponseCode();if(status==404){message="У тебя установлена последняя версия! Доступных обновлений пока нет."; }else if(status!=200){message="GitHub временно недоступен (HTTP "+status+")";}else{java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1&&out.size()<1500000)out.write(buf,0,n);in.close();org.json.JSONObject data=new org.json.JSONObject(out.toString("UTF-8"));String tag=data.optString("tag_name","");releaseName=data.optString("name",tag);String version=tag.replaceAll("[^0-9.]","");String[] parts=version.split("\\.");int remote=0;try{remote=Integer.parseInt(parts[0])*10+Integer.parseInt(parts.length>1?parts[1]:"0");}catch(Exception ignored){}if(remote<=getPackageManager().getPackageInfo(getPackageName(),0).versionCode){message="У тебя установлена последняя версия! Доступных обновлений пока нет.";}else{org.json.JSONArray assets=data.optJSONArray("assets");if(assets!=null)for(int i=0;i<assets.length();i++){org.json.JSONObject asset=assets.getJSONObject(i);if(asset.optString("name","").toLowerCase(java.util.Locale.ROOT).endsWith(".apk")){apkUrl=asset.optString("browser_download_url","");break;}}if(apkUrl==null||apkUrl.isEmpty())message="Новая версия "+tag+" есть, но APK в релизе не найден.";}}c.disconnect();}catch(Exception e){message="Не удалось проверить обновления. Проверь интернет.";}final String msg=message,link=apkUrl,name=releaseName;runOnUiThread(()->{if(link!=null&&!link.isEmpty())showUpdateDialog("🚀","Доступно обновление!","Вышла новая версия: "+name+"\nУстанови обновление, чтобы получить новые возможности Жухлого Банка.","Установить",()->downloadBankUpdate(link));else if(manual)showUpdateDialog(msg!=null&&msg.startsWith("У тебя")?"✅":"⚠️",msg!=null&&msg.startsWith("У тебя")?"У тебя последняя версия":"Проверка обновлений",msg!=null&&msg.startsWith("У тебя")?"Жухлый Банк "+installedVersion()+"\n\nДоступных обновлений нет. Как только появится новая версия, мы сообщим тебе.":msg,"Отлично",null);});if(message==null)getPreferences(0).edit().putLong("updateCheck",System.currentTimeMillis()).apply();}).start();}
+ void checkBankUpdate(boolean manual){if(!manual&&System.currentTimeMillis()-getPreferences(0).getLong("updateCheck",0)<86400000L)return;new Thread(()->{String message=null;String apkUrl=null;String releaseName=null;try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL("https://api.github.com/repos/aziankev9-glitch/Darkmoon-26.3/releases/latest").openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);c.setRequestProperty("Accept","application/vnd.github+json");c.setRequestProperty("User-Agent","ZhukhlyBank-Android");int status=c.getResponseCode();if(status==404){message="У тебя установлена последняя версия! Доступных обновлений пока нет."; }else if(status!=200){message="GitHub временно недоступен (HTTP "+status+")";}else{java.io.InputStream in=c.getInputStream();java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream();byte[] buf=new byte[4096];int n;while((n=in.read(buf))!=-1&&out.size()<1500000)out.write(buf,0,n);in.close();org.json.JSONObject data=new org.json.JSONObject(out.toString("UTF-8"));String tag=data.optString("tag_name","");releaseName=data.optString("name",tag);String version=tag.replaceAll("[^0-9.]","");String[] parts=version.split("\\.");int remote=0;try{remote=Integer.parseInt(parts[0])*10+Integer.parseInt(parts.length>1?parts[1]:"0");}catch(Exception ignored){}if(remote<=getPackageManager().getPackageInfo(getPackageName(),0).versionCode){message="У тебя установлена последняя версия! Доступных обновлений пока нет.";}else{org.json.JSONArray assets=data.optJSONArray("assets");if(assets!=null)for(int i=0;i<assets.length();i++){org.json.JSONObject asset=assets.getJSONObject(i);if(asset.optString("name","").toLowerCase(java.util.Locale.ROOT).endsWith(".apk")){apkUrl=asset.optString("browser_download_url","");break;}}if(apkUrl==null||apkUrl.isEmpty())message="Новая версия "+tag+" есть, но APK в релизе не найден.";}}c.disconnect();}catch(Exception e){message="Не удалось проверить обновления. Проверь интернет.";}final String msg=message,link=apkUrl,name=releaseName;runOnUiThread(()->{if(link!=null&&!link.isEmpty())showUpdateDialog("🚀","Доступно обновление!","Вышла новая версия: "+name+"\nСкачай APK в браузере с официальной страницы GitHub и установи системным установщиком.","Скачать в браузере",()->downloadBankUpdate(link));else if(manual)showUpdateDialog(msg!=null&&msg.startsWith("У тебя")?"✅":"⚠️",msg!=null&&msg.startsWith("У тебя")?"У тебя последняя версия":"Проверка обновлений",msg!=null&&msg.startsWith("У тебя")?"Жухлый Банк "+installedVersion()+"\n\nДоступных обновлений нет. Как только появится новая версия, мы сообщим тебе.":msg,"Отлично",null);});if(message==null)getPreferences(0).edit().putLong("updateCheck",System.currentTimeMillis()).apply();}).start();}
   void showUpdateDialog(String emoji,String title,String description,String action,Runnable onAction){final Dialog dialog=new Dialog(this);LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);content.setBackground(shape(0xff111d2b,24));content.setPadding(dp(24),dp(26),dp(24),dp(22));TextView symbol=txt(emoji,42,WHITE,true);symbol.setGravity(Gravity.CENTER);add(content,symbol);TextView heading=txt(title,23,WHITE,true);heading.setGravity(Gravity.CENTER);heading.setPadding(0,dp(13),0,dp(10));add(content,heading);TextView detail=txt(description==null?"Не удалось проверить обновления":description,15,MUTED,false);detail.setGravity(Gravity.CENTER);detail.setLineSpacing(dp(3),1f);add(content,detail);TextView primary=txt(action,16,WHITE,true);primary.setGravity(Gravity.CENTER);primary.setBackground(shape(RED,16));primary.setPadding(dp(12),dp(16),dp(12),dp(16));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(24);content.addView(primary,bp);primary.setOnClickListener(v->{dialog.dismiss();if(onAction!=null)onAction.run();});if(onAction!=null){TextView later=txt("Позже",14,MUTED,false);later.setGravity(Gravity.CENTER);later.setPadding(0,dp(17),0,dp(2));add(content,later);later.setOnClickListener(v->dialog.dismiss());}dialog.setContentView(content);Window win=dialog.getWindow();if(win!=null){win.setBackgroundDrawableResource(android.R.color.transparent);win.setLayout(getResources().getDisplayMetrics().widthPixels-dp(42),-2);win.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);WindowManager.LayoutParams attrs=win.getAttributes();attrs.dimAmount=.72f;win.setAttributes(attrs);}dialog.show();if(dialog.getWindow()!=null)dialog.getWindow().setLayout(getResources().getDisplayMetrics().widthPixels-dp(42),-2);}
  void downloadBankUpdate(String url){
- try{
-  String filename="ZhukhlyBank-update-"+System.currentTimeMillis()+".apk";
-  android.app.DownloadManager.Request req=new android.app.DownloadManager.Request(android.net.Uri.parse(url));
-  req.setTitle("Жухлый Банк — обновление");req.setDescription("Сохранение APK в папку Загрузки");
-  req.setMimeType("application/vnd.android.package-archive");
-  req.setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-  req.setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_DOWNLOADS,filename);
-  android.app.DownloadManager dm=(android.app.DownloadManager)getSystemService(DOWNLOAD_SERVICE);
-  long id=dm.enqueue(req);
-  android.content.BroadcastReceiver receiver=new android.content.BroadcastReceiver(){
-   @Override public void onReceive(Context ctx,Intent intent){
-    if(intent.getLongExtra(android.app.DownloadManager.EXTRA_DOWNLOAD_ID,-1)!=id)return;
-    try{unregisterReceiver(this);}catch(Exception ignored){}
-    android.app.DownloadManager.Query q=new android.app.DownloadManager.Query().setFilterById(id);
-    try(android.database.Cursor cursor=dm.query(q)){
-     if(cursor!=null&&cursor.moveToFirst()&&cursor.getInt(cursor.getColumnIndexOrThrow(android.app.DownloadManager.COLUMN_STATUS))==android.app.DownloadManager.STATUS_SUCCESSFUL){
-      showDownloadedUpdateDialog(filename,dm.getUriForDownloadedFile(id));
-     }else Toast.makeText(MainActivity.this,"Не удалось скачать APK",Toast.LENGTH_LONG).show();
-    }catch(Exception ex){Toast.makeText(MainActivity.this,"Ошибка проверки загрузки",Toast.LENGTH_LONG).show();}
-   }
-  };
-  if(android.os.Build.VERSION.SDK_INT>=33)registerReceiver(receiver,new android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE),Context.RECEIVER_NOT_EXPORTED);
-  else registerReceiver(receiver,new android.content.IntentFilter(android.app.DownloadManager.ACTION_DOWNLOAD_COMPLETE));
-  Toast.makeText(this,"Скачиваем APK в папку «Загрузки»",Toast.LENGTH_LONG).show();
- }catch(Exception e){new AlertDialog.Builder(this).setMessage("Не удалось начать загрузку: "+e.getMessage()).setPositiveButton("ОК",null).show();}
-}
+   try{
+    android.net.Uri uri=android.net.Uri.parse(url);
+    if(!"https".equals(uri.getScheme())||!"github.com".equalsIgnoreCase(uri.getHost())||uri.getPath()==null||!uri.getPath().startsWith("/aziankev9-glitch/Darkmoon-26.3/releases/download/")||!uri.getPath().endsWith(".apk"))throw new IllegalArgumentException("Invalid update link");
+    startActivity(new Intent(Intent.ACTION_VIEW,uri));
+   }catch(Exception e){Toast.makeText(this,"Открой официальный раздел релизов Жухлого Банка в браузере.",Toast.LENGTH_LONG).show();}
+  }
 
  // Remove the connected dark-red studio backdrop without erasing the red tracksuit.
  android.graphics.Bitmap transparentRunnerFrame(android.graphics.Bitmap original){
@@ -483,44 +463,6 @@ public class MainActivity extends Activity {
   for(int i=0;i<n;i++)if(outside[i])pixels[i]=android.graphics.Color.TRANSPARENT;
   android.graphics.Bitmap out=android.graphics.Bitmap.createBitmap(w,h,android.graphics.Bitmap.Config.ARGB_8888);
   out.setPixels(pixels,0,w,0,0,w,h);return out;
- }
- void showDownloadedUpdateDialog(String filename,android.net.Uri apkUri){
-  final Dialog dialog=new Dialog(this);
-  LinearLayout panel=new LinearLayout(this);panel.setOrientation(1);panel.setGravity(Gravity.CENTER_HORIZONTAL);
-  pad(panel,22,24,22,24);panel.setBackground(shape(0xff111d2b,26));
-  TextView symbol=txt("✓",45,0xff36d5a1,true);symbol.setGravity(Gravity.CENTER);add(panel,symbol);
-  TextView title=txt("Обновление скачано!",23,WHITE,true);title.setGravity(Gravity.CENTER);pad(title,0,9,0,10);add(panel,title);
-  TextView details=txt("Новая версия готова к установке.\nСначала попробуем обновить приложение без удаления данных.",15,MUTED,false);
-  details.setGravity(Gravity.CENTER);add(panel,details);
-  TextView file=txt("📦 "+filename,12,WHITE,false);file.setGravity(Gravity.CENTER);pad(file,0,14,0,13);add(panel,file);
-  TextView install=txt("УСТАНОВИТЬ ОБНОВЛЕНИЕ",16,WHITE,true);install.setGravity(Gravity.CENTER);
-  pad(install,10,16,10,16);install.setBackground(shape(RED,16));add(panel,install);
-  install.setOnClickListener(v->{
-   dialog.dismiss();
-   try{
-    Intent intent=new Intent(Intent.ACTION_VIEW);
-    intent.setDataAndType(apkUri,"application/vnd.android.package-archive");
-    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_ACTIVITY_NEW_TASK);
-    startActivity(intent);
-   }catch(Exception ex){
-    new AlertDialog.Builder(this).setTitle("Открой скачанный APK")
-     .setMessage("Открой «Файлы» → «Загрузки» и выбери "+filename)
-     .setPositiveButton("Понятно",null).show();
-   }
-  });
-  TextView reinstall=txt("Если установка не прошла — переустановить",13,MUTED,false);
-  reinstall.setGravity(Gravity.CENTER);pad(reinstall,0,19,0,12);add(panel,reinstall);
-  reinstall.setOnClickListener(v->{
-   dialog.dismiss();
-   showUpdateDialog("⚠️","Удалить старую версию?","Это крайний вариант при несовместимой подписи.\n\nБаланс, история и настройки будут удалены без резервной копии. APK уже сохранён в «Загрузках».","УДАЛИТЬ ПРИЛОЖЕНИЕ",()->{
-    Intent uninstall=new Intent(Intent.ACTION_DELETE,android.net.Uri.parse("package:"+getPackageName()));
-    try{startActivity(uninstall);}catch(Exception ex){Toast.makeText(this,"Удаление доступно в настройках Android",Toast.LENGTH_LONG).show();}
-   });
-  });
-  TextView later=txt("Позже",14,MUTED,false);later.setGravity(Gravity.CENTER);pad(later,0,6,0,0);add(panel,later);
-  later.setOnClickListener(v->dialog.dismiss());
-  dialog.setContentView(panel);dialog.show();
-  Window win=dialog.getWindow();if(win!=null){win.setBackgroundDrawableResource(android.R.color.transparent);win.setLayout(getResources().getDisplayMetrics().widthPixels-dp(38),-2);}
  }
  String installedVersion(){try{return getPackageManager().getPackageInfo(getPackageName(),0).versionName;}catch(Exception e){return "Неизвестна";}}
  String installedUpdateDate(){try{return new java.text.SimpleDateFormat("dd.MM.yyyy · HH:mm",new java.util.Locale("ru","RU")).format(new java.util.Date(getPackageManager().getPackageInfo(getPackageName(),0).lastUpdateTime));}catch(Exception e){return "Неизвестна";}}
