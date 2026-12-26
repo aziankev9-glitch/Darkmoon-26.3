@@ -247,7 +247,7 @@ final class PrisonGame {
                 line(c,220,0,220,15,2,0xff11171a);poly(c,0xffb4a07d,204,16,236,16,248,32,192,32);oval(c,194,29,52,7,0xffe9ca8a);
                 p.setStyle(Paint.Style.FILL);p.setShader(new RadialGradient(220,42,170,new int[]{0x33f6c97b,0x00f6c97b},null,Shader.TileMode.CLAMP));c.drawCircle(220,42,170,p);p.setShader(null);
             }else{rect(c,50,22,340,296,22,0x293d5053);}
-            if(!selectionOnly&&s.room==11&&rooms3!=null)kitchenSteam(c);
+            if(!selectionOnly){if(s.room<=1)poorRoomMotion(c);if(s.room==8&&rooms3!=null)catTail(c);if(s.room==9&&rooms3!=null)television(c);if(s.room==10&&rooms3!=null)flagMotion(c);if(s.room==11&&rooms3!=null)kitchenSteam(c);}
             float move=(float)Math.sin(SystemClock.uptimeMillis()/1150.0)*1.3f;
             c.save();c.translate(!selectionOnly&&s.room>=4&&s.room<8&&rooms2!=null?49:0,move);oval(c,139,295,162,20,0x70111818);
             if(heroes!=null&&!heroes.isRecycled()){
@@ -258,7 +258,64 @@ final class PrisonGame {
             if(!selectionOnly)drawHand(c);
             c.restore();c.restore();if(isShown())postInvalidateDelayed(40);
         }
-        private void kitchenSteam(Canvas c){float t=SystemClock.uptimeMillis()/1000f;for(int i=0;i<6;i++){float phase=(t*.55f+i*.17f)%1f;float y=136-phase*62;float x=407+(float)Math.sin(t*1.3+i)*8;float r=4+phase*12;fill(Color.argb((int)(35*(1-phase)),222,229,227));p.setShader(new RadialGradient(x,y,r,new int[]{p.getColor(),0x00ffffff},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r,p);p.setShader(null);}line(c,395,102,402+(float)Math.sin(t*2.7)*3,131,1.3f,0x88aa784e);}
+        private void poorRoomMotion(Canvas c){
+            float t=SystemClock.uptimeMillis()/1000f;
+            // Small corroded pipe and water droplets, then ripples on the floor.
+            line(c,410,-2,410,67,9,0xff293233);line(c,407,-2,407,66,2,0xff7c8581);line(c,410,66,385,66,9,0xff4c5550);line(c,385,66,385,78,8,0xff454e4a);rect(c,402,26,16,6,2,0xff676e66);rect(c,378,74,14,7,2,0xff6d7770);
+            for(int i=0;i<2;i++){float phase=(t*.63f+i*.50f)%1f;float y=82+phase*phase*172;oval(c,383,y,4,8,Color.argb((int)(210*(1-phase*.3f)),137,193,206));line(c,384,y+1,384,y+4,1,0xffd0ece8);}
+            oval(c,369,253,34,8,0x765c8d90);for(int i=0;i<2;i++){float phase=(t*.63f+i*.5f)%1;fill(Color.argb((int)(130*(1-phase)),158,204,205));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1);c.drawOval(386-phase*18,257-phase*4,386+phase*18,257+phase*4,p);p.setStyle(Paint.Style.FILL);}
+            // Original small rats cross the foreground in opposite directions.
+            float progress=(t*.115f)%1f,other=(t*.09f+.45f)%1f;
+            rat(c,-34+progress*508,288+(float)Math.sin(t*2)*2,false,t);
+            rat(c,474-other*508,315+(float)Math.sin(t*1.6)*2,true,t+1.9f);
+        }
+        private void rat(Canvas c,float x,float y,boolean left,float t){
+            c.save();c.translate(x,y);if(left)c.scale(-1,1);
+            oval(c,-14,9,35,5,0x75131a19);
+            Path tail=new Path();tail.moveTo(-11,5);tail.cubicTo(-22,8,-27,3+(float)Math.sin(t*7)*4,-33,2+(float)Math.sin(t*6)*3);
+            fill(0xff927e70);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.7f);p.setStrokeCap(Paint.Cap.ROUND);c.drawPath(tail,p);p.setStyle(Paint.Style.FILL);
+            grad(-12,-7,15,12,0xff918a7f,0xff424745);c.drawOval(-13,-6,13,10,p);oval(c,8,-5,13,10,0xff73746b);poly(c,0xff77776e,16,-3,24,1,15,5);oval(c,10,-10,7,8,0xff94887c);oval(c,12,-8,3,4,0xff65584f);oval(c,17,-2,2,2,0xff121716);
+            line(c,22,1,26,0,1,0xffab8b7b);for(int i=0;i<2;i++){float f=(float)Math.sin(t*19+i*Math.PI)*4;line(c,-5+i*13,6,-5+i*13+f,12,1.8f,0xffa09882);}
+            c.restore();
+        }
+        private void catTail(Canvas c){
+            float t=SystemClock.uptimeMillis()/1000f;
+            // A soft swish from the tail on the cushion, kept in the cat's original color palette.
+            float sway=(float)Math.sin(t*1.6f)*5;
+            Path tail=new Path();tail.moveTo(20,174);tail.cubicTo(5,178,4,191+sway,19,191+sway);tail.quadTo(33,192+sway,39,184+sway*.5f);
+            fill(0xff9a4f20);p.setStyle(Paint.Style.STROKE);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeWidth(8);c.drawPath(tail,p);
+            p.setColor(0xffd48a43);p.setStrokeWidth(5);c.drawPath(tail,p);
+            p.setColor(0xffb16a32);p.setStrokeWidth(2);c.drawPath(tail,p);p.setStyle(Paint.Style.FILL);
+        }
+        private void television(Canvas c){
+            float t=SystemClock.uptimeMillis()/1000f;
+            // Animated fictional in-game bank advertisement on the actual TV screen.
+            c.save();Matrix m=new Matrix();float[] from={0,0,200,0,200,100,0,100};float[] to={269,49,430,28,430,114,269,116};m.setPolyToPoly(from,0,to,0,4);c.concat(m);c.clipRect(0,0,200,100);
+            grad(0,0,200,100,0xff5d0c28,0xff0f1929);c.drawRect(0,0,200,100,p);
+            float sweep=(t*38)%245-45;grad(sweep,0,sweep+45,0,0x00ffffff,0x22ffb3a5);c.drawRect(sweep,0,sweep+45,100,p);
+            for(int i=0;i<15;i++){float x=(i*41+t*6)%200,y=8+(i*19)%84;oval(c,x,y,1.4f,1.4f,0x80eac78b);}
+            fill(Color.WHITE);p.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));p.setTextAlign(Paint.Align.CENTER);
+            int phase=(int)(t/4)%3;
+            if(phase==0){rect(c,82,9,36,36,8,0xffd2294d);fill(Color.WHITE);p.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));p.setTextSize(27);c.drawText("Ж",100,36,p);p.setTextSize(16);c.drawText("ЖУХЛЫЙ БАНК",100,66,p);p.setTextSize(9);c.drawText("ТВОИ ВИРТУАЛЬНЫЕ ВОЗМОЖНОСТИ",100,82,p);}
+            else if(phase==1){rect(c,57,9,86,42,7,0xff9c2145);rect(c,64,17,13,10,2,0xffe6c690);fill(Color.WHITE);p.setTextSize(17);c.drawText("Ж",126,36,p);p.setTextSize(18);c.drawText("ЛУЧШИЙ БАНК",100,70,p);p.setTextSize(15);c.drawText("РОССИИ",100,89,p);}
+            else{fill(0xffe0bc79);p.setTextSize(22);c.drawText("ЖУХЛЫЙ",100,37,p);p.setTextSize(22);c.drawText("БАНК",100,62,p);p.setTextSize(10);c.drawText("ИГРАЙ • КОПИ • РАЗВИВАЙСЯ",100,84,p);}
+            p.setTextAlign(Paint.Align.LEFT);c.restore();
+        }
+        private void flagMotion(Canvas c){
+            float t=SystemClock.uptimeMillis()/1000f;
+            // A hanging tricolor, rippling gently as if air comes through the window.
+            float startY=27, height=184;
+            int[] colors={0xffeeeeeb,0xff2253ad,0xffb7222e};
+            for(int band=0;band<3;band++){
+                float top=startY+height*band/3f,bottom=startY+height*(band+1)/3f;
+                Path cloth=new Path();
+                for(int j=0;j<=12;j++){float u=j/12f;float edge=378+5*u;float span=9+42*((top-startY)/height);float x=edge+span*u+(float)Math.sin(t*2.7+u*5+band*.6)*5*u;float y=top+u*8+(float)Math.sin(t*2.8+u*6+band)*4*u;if(j==0)cloth.moveTo(x,y);else cloth.lineTo(x,y);}
+                for(int j=12;j>=0;j--){float u=j/12f;float edge=378+5*u;float span=9+42*((bottom-startY)/height);float x=edge+span*u+(float)Math.sin(t*2.7+u*5+(band+1)*.6)*5*u;float y=bottom+u*8+(float)Math.sin(t*2.8+u*6+band+1)*4*u;cloth.lineTo(x,y);}cloth.close();
+                int col=colors[band];grad(378,top,427,bottom,col,BankAppearance.blend(col,0xff18231f,.31f));c.drawPath(cloth,p);
+            }
+            line(c,378,20,378,215,1.2f,0xffb5a16f);
+        }
+        private void kitchenSteam(Canvas c){float t=SystemClock.uptimeMillis()/1000f;for(int i=0;i<6;i++){float phase=(t*.55f+i*.17f)%1f;float y=136-phase*62;float x=407+(float)Math.sin(t*1.3+i)*8;float r=4+phase*12;fill(Color.argb((int)(35*(1-phase)),222,229,227));p.setShader(new RadialGradient(x,y,r,new int[]{p.getColor(),0x00ffffff},null,Shader.TileMode.CLAMP));c.drawCircle(x,y,r,p);p.setShader(null);}float stir=(float)Math.sin(t*2.7)*3;line(c,395+stir*.3f,102,402+stir,131,2.1f,0xffaa784e);oval(c,392+stir*.3f,100,5,5,0xffc19b7c);}
         private void drawHand(Canvas c){
             if(s.hand==0)return;
             float time=SystemClock.uptimeMillis()/1000f;
