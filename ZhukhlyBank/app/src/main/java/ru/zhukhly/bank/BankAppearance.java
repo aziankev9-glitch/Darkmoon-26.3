@@ -223,12 +223,13 @@ final class BankAppearance {
     private final class Garland extends View{
       final Paint p=new Paint(3);final int[] colors={0xffff526c,0xffffd66b,0xff56e6b1,0xff6aabff,0xffbf94ff};
       Garland(){super(a);}
+      private float px(float n){return n*getResources().getDisplayMetrics().density;}
       @Override protected void onDraw(Canvas c){
-        super.onDraw(c);float w=getWidth(),h=getHeight();p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(0xff6f7d88);Path line=new Path();line.moveTo(0,h*.12f);line.quadTo(w*.5f,h*.48f,w,h*.12f);c.drawPath(line,p);p.setStyle(Paint.Style.FILL);
-        float phase=android.os.SystemClock.uptimeMillis()/700f;int count=Math.max(8,(int)(w/dp(24)));for(int i=0;i<count;i++){float u=(i+.5f)/count,x=u*w,y=h*(.12f+.72f*u*(1-u));int color=colors[i%colors.length];float glow=(float)(.72+.28*Math.sin(phase+i*.87));float cy=y+dp(9),radius=dp(10);
+        super.onDraw(c);float w=getWidth(),h=getHeight();p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(px(1));p.setColor(0xff6f7d88);Path line=new Path();line.moveTo(0,h*.12f);line.quadTo(w*.5f,h*.48f,w,h*.12f);c.drawPath(line,p);p.setStyle(Paint.Style.FILL);
+        float phase=android.os.SystemClock.uptimeMillis()/700f;int count=Math.max(8,(int)(w/px(24)));for(int i=0;i<count;i++){float u=(i+.5f)/count,x=u*w,y=h*(.12f+.72f*u*(1-u));int color=colors[i%colors.length];float glow=(float)(.72+.28*Math.sin(phase+i*.87));float cy=y+px(9),radius=px(10);
           int halo=Color.argb((int)(85*glow),Color.red(color),Color.green(color),Color.blue(color));p.setShader(new RadialGradient(x,cy,radius,halo,Color.TRANSPARENT,Shader.TileMode.CLAMP));c.drawCircle(x,cy,radius,p);p.setShader(null);
-          p.setColor(0xff48505a);c.drawRoundRect(x-dp(2.5f),y,x+dp(2.5f),y+dp(5),dp(1),dp(1),p);
-          p.setShader(new LinearGradient(x-dp(3),cy-dp(5),x+dp(3),cy+dp(5),blend(color,Color.WHITE,.45f),blend(color,0xff223044,.36f),Shader.TileMode.CLAMP));p.setAlpha((int)(180+75*glow));c.drawOval(x-dp(3.4f),y+dp(4),x+dp(3.4f),y+dp(14),p);p.setAlpha(255);p.setShader(null);p.setColor(0x99ffffff);c.drawOval(x-dp(1.8f),y+dp(5),x-dp(.4f),y+dp(8.5f),p);
+          p.setColor(0xff48505a);c.drawRoundRect(x-px(2.5f),y,x+px(2.5f),y+px(5),px(1),px(1),p);
+          p.setShader(new LinearGradient(x-px(3),cy-px(5),x+px(3),cy+px(5),blend(color,Color.WHITE,.45f),blend(color,0xff223044,.36f),Shader.TileMode.CLAMP));p.setAlpha((int)(180+75*glow));c.drawOval(x-px(3.4f),y+px(4),x+px(3.4f),y+px(14),p);p.setAlpha(255);p.setShader(null);p.setColor(0x99ffffff);c.drawOval(x-px(1.8f),y+px(5),x-px(.4f),y+px(8.5f),p);
         }if(isShown()&&getWindowVisibility()==VISIBLE)postInvalidateDelayed(80);
       }
     }
