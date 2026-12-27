@@ -20,14 +20,44 @@ jobs:
         run: echo "ANDROID_HOME=$ANDROID_HOME"
       - name: Install Android SDK components
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" || true
-      - name: Install FFmpeg
-        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install media encoders
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg webp
       - name: Optimize bundled media
         working-directory: ZhukhlyBank/app
         run: |
           mkdir -p build/optimized-media
           ffmpeg -hide_banner -loglevel error -y -i "src/main/res/Zhukhly_Bank_Fullscreen_Enhanced_30s.mp4" -vf "scale=1280:1280:force_original_aspect_ratio=decrease:force_divisible_by=2" -c:v libx264 -preset medium -crf 27 -c:a aac -b:a 96k -ac 2 -movflags +faststart "build/optimized-media/promo_video.mp4"
           ffmpeg -hide_banner -loglevel error -y -i "src/main/res/Big Baby Tape - Nike (GTA 6).mp3" -vn -c:a libmp3lame -b:a 128k -ac 2 "build/optimized-media/promo_music.mp3"
+      - name: Optimize game artwork without changing resource IDs
+        working-directory: ZhukhlyBank/app
+        shell: bash
+        run: |
+          set -euo pipefail
+          total_before=0
+          total_after=0
+          converted=0
+          while IFS= read -r -d '' source; do
+            output="${source%.png}.webp"
+            if [ -e "$output" ]; then
+              echo "::error::Resource name collision: $output"
+              exit 1
+            fi
+            before=$(stat -c %s "$source")
+            cwebp -quiet -mt -q 86 -alpha_q 100 -m 5 -metadata none "$source" -o "$output"
+            after=$(stat -c %s "$output")
+            total_before=$((total_before + before))
+            if [ "$after" -lt "$before" ]; then
+              rm "$source"
+              converted=$((converted + 1))
+              total_after=$((total_after + after))
+            else
+              rm "$output"
+              total_after=$((total_after + before))
+            fi
+          done < <(find src/main/res/drawable-nodpi -type f -name '*.png' -size +200k -print0)
+          echo "Converted $converted images; $total_before -> $total_after bytes"
+          echo "### Artwork optimization" >> "$GITHUB_STEP_SUMMARY"
+          echo "$converted images: $total_before → $total_after bytes (dimensions and resource names preserved)" >> "$GITHUB_STEP_SUMMARY"
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'

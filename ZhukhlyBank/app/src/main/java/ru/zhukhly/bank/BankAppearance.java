@@ -28,6 +28,8 @@ final class BankAppearance {
     };
     boolean dynamic,amoled,festive,compact,pinned=true,haptic=true;
     int textStep=2,icon=0;
+    boolean winter,winterSnow=true,winterDrifts=true,winterGarland=true,winterPlow=false,winterColors=false,winterSanta=false,winterHats=false;
+    int winterIntensity=1,winterSize=50,winterSpeed=50;
     private ScrollView scroll;
     private LinearLayout content;
     private int screen=0;
@@ -42,6 +44,8 @@ final class BankAppearance {
       haptic=prefs().getBoolean("appearanceHaptic",true);
       textStep=Math.max(0,Math.min(4,prefs().getInt("appearanceText",2)));
       icon=activeIcon();
+      winter=prefs().getBoolean("winterEnabled",false);winterSnow=prefs().getBoolean("winterSnow",true);winterDrifts=prefs().getBoolean("winterDrifts",true);winterGarland=prefs().getBoolean("winterGarland",true);winterPlow=prefs().getBoolean("winterPlow",false);winterColors=prefs().getBoolean("winterColors",false);winterSanta=prefs().getBoolean("winterSanta",false);winterHats=prefs().getBoolean("winterHats",false);
+      winterIntensity=clamp(prefs().getInt("winterIntensity",1),0,2);winterSize=clamp(prefs().getInt("winterSize",50),0,100);winterSpeed=clamp(prefs().getInt("winterSpeed",50),0,100);
       if(a.themeMode<0||a.themeMode>=THEMES.length)a.themeMode=0;
     }
     private void save(){
@@ -49,7 +53,8 @@ final class BankAppearance {
         .putBoolean("appearanceDynamic",dynamic).putBoolean("appearanceAmoled",amoled)
         .putBoolean("appearanceFestive",festive).putBoolean("appearanceCompact",compact)
         .putBoolean("appearancePinned",pinned).putBoolean("appearanceHaptic",haptic)
-        .putInt("appearanceText",textStep).putInt("appearanceIcon",icon).apply();
+        .putInt("appearanceText",textStep).putInt("appearanceIcon",icon)
+        .putBoolean("winterEnabled",winter).putBoolean("winterSnow",winterSnow).putBoolean("winterDrifts",winterDrifts).putBoolean("winterGarland",winterGarland).putBoolean("winterPlow",winterPlow).putBoolean("winterColors",winterColors).putBoolean("winterSanta",winterSanta).putBoolean("winterHats",winterHats).putInt("winterIntensity",winterIntensity).putInt("winterSize",winterSize).putInt("winterSpeed",winterSpeed).apply();
     }
     float textScale(){return new float[]{.88f,.94f,1f,1.08f,1.16f}[textStep];}
     int effectiveTheme(int mode){
@@ -82,8 +87,8 @@ final class BankAppearance {
     int tintedSurface(){return blend(a.PANEL,a.RED,a.light?.10f:.17f);}
     boolean isOpen(){return screen!=0;}
     void close(){screen=0;}
-    void back(){if(screen==2)open();else{close();a.show("Главная");}}
-    void refresh(){if(screen==2)showIcons();else if(screen==1)render(false,true);}
+    void back(){if(screen==2||screen==3)open();else{close();a.show("Главная");}}
+    void refresh(){if(screen==2)showIcons();else if(screen==3)renderWinter(true);else if(screen==1)render(false,true);}
     void open(){render(false,false);}
     void showIcons(){render(true,false);}
     private int dp(int n){return a.dp(n);}
@@ -96,11 +101,11 @@ final class BankAppearance {
     private GradientDrawable background(int color,int radius,int border){GradientDrawable d=a.shape(color,radius);if(border!=0)d.setStroke(dp(1),border);return d;}
     private int border(){return blend(a.PANEL,a.WHITE,.13f);}
     private void title(String value){TextView t=text(value,14,a.MUTED,true);pad(t,2,18,0,9);add(content,t);}
-    private void changed(){a.applyTheme();save();render(screen==2,true);}
+    private void changed(){a.applyTheme();save();if(screen==3)renderWinter(true);else render(screen==2,true);}
     private void render(boolean icons,boolean keepScroll){
       int y=keepScroll&&scroll!=null?scroll.getScrollY():0;screen=icons?2:1;
       LinearLayout shell=column();shell.setBackgroundColor(a.BG);
-      a.setContentView(shell);decorate(shell);
+      install(shell);
       LinearLayout header=row();pad(header,14,12,14,10);
       TextView back=text("‹",32,a.WHITE,true);back.setGravity(Gravity.CENTER);header.addView(back,new LinearLayout.LayoutParams(dp(42),dp(48)));back.setContentDescription("Назад");back.setOnClickListener(v->back());
       LinearLayout titles=column();header.addView(titles,new LinearLayout.LayoutParams(0,-2,1));
@@ -126,6 +131,7 @@ final class BankAppearance {
       toggle("Material You","Цвета системных обоев · Android 12+",dynamic,Build.VERSION.SDK_INT>=31,v->dynamic=v);
       toggle("AMOLED","Чистый чёрный фон в тёмных темах",amoled,true,v->amoled=v);
       toggle("Праздничное оформление","Анимированная гирлянда до 30 января",festive,true,v->festive=v);
+      LinearLayout winterRow=row();pad(winterRow,14,15,14,15);winterRow.setBackground(background(tintedSurface(),20,border()));TextView snowIcon=text("❄",30,0xff91c9ff,true);snowIcon.setGravity(Gravity.CENTER);winterRow.addView(snowIcon,new LinearLayout.LayoutParams(dp(44),dp(44)));LinearLayout winterCopy=column();pad(winterCopy,12,0,5,0);winterRow.addView(winterCopy,new LinearLayout.LayoutParams(0,-2,1));add(winterCopy,text("Зимнее оформление",16,a.WHITE,true));add(winterCopy,text(winter?"Включено · настроить снег и украшения":"Снег, сугробы и праздничные эффекты",12,a.MUTED,false));winterRow.addView(text("›",25,accentText(),true));add(content,winterRow);winterRow.setOnClickListener(v->renderWinter(false));
       title("Размер текста");
       LinearLayout block=column();pad(block,15,14,15,15);block.setBackground(background(a.PANEL,20,border()));add(content,block);
       TextView example=text("Баланс  125 000,00 ₽",21,a.WHITE,true);add(block,example);
@@ -173,6 +179,32 @@ final class BankAppearance {
       void rect(Canvas c,float l,float t,float r,float b,float radius,int color){p.setColor(color);c.drawRoundRect(l,t,r,b,radius,radius,p);}
       @Override protected void onDraw(Canvas c){super.onDraw(c);int[] colors=PALETTES[effectiveTheme(mode)];float w=getWidth(),h=getHeight(),q=dp(5);rect(c,0,0,w,h,dp(10),colors[0]);rect(c,q,q,w-q,h*.62f,dp(7),colors[1]);rect(c,q*2,q*2,w*.56f,q*3,dp(2),colors[3]);rect(c,q*2,q*4,w*.35f,q*5,dp(2),colors[4]);rect(c,q,h*.71f,w*.55f,h-q,dp(5),colors[2]);rect(c,w*.61f,h*.71f,w-q,h-q,dp(5),colors[1]);}
     }
+    static int clamp(int v,int min,int max){return Math.max(min,Math.min(max,v));}
+    void install(LinearLayout target){
+      if(!winter){a.setContentView(target);decorate(target);return;}
+      FrameLayout frame=new FrameLayout(a);frame.setBackgroundColor(a.BG);a.setContentView(frame);frame.addView(target,new FrameLayout.LayoutParams(-1,-1));
+      if(winterGarland)target.addView(new Garland(),0,new LinearLayout.LayoutParams(-1,dp(23)));
+      WinterEffects effect=new WinterEffects(a,this,target);frame.addView(effect,new FrameLayout.LayoutParams(-1,-1));
+    }
+    private void renderWinter(boolean keep){
+      int y=keep&&scroll!=null?scroll.getScrollY():0;screen=3;LinearLayout shell=column();shell.setBackgroundColor(a.BG);install(shell);
+      LinearLayout head=row();pad(head,14,12,14,10);TextView back=text("‹",32,a.WHITE,true);back.setGravity(Gravity.CENTER);head.addView(back,new LinearLayout.LayoutParams(dp(42),dp(48)));back.setOnClickListener(v->open());TextView heading=text("Зимнее оформление",22,a.WHITE,true);head.addView(heading,new LinearLayout.LayoutParams(0,-2,1));TextView done=text("Готово",14,accentText(),true);pad(done,8,12,6,12);head.addView(done);done.setOnClickListener(v->{close();a.show("Главная");});add(shell,head);
+      scroll=new ScrollView(a);scroll.setFillViewport(true);shell.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));content=column();pad(content,18,4,18,28);scroll.addView(content);
+      LinearLayout hero=column();pad(hero,18,18,18,18);GradientDrawable g=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{blend(a.PANEL,0xff3374bc,a.light?.16f:.34f),a.PANEL});g.setCornerRadius(dp(24));g.setStroke(dp(1),border());hero.setBackground(g);add(content,hero);
+      TextView badge=text("❄",46,a.light?0xff236ca9:0xffc9e8ff,true);badge.setGravity(Gravity.CENTER);add(hero,badge);TextView label=text("Зима в Жухлом Банке",20,a.WHITE,true);label.setGravity(Gravity.CENTER);add(hero,label);TextView note=text("Настрой снег и украшения. Эффекты работают с любой цветовой темой.",13,a.MUTED,false);note.setGravity(Gravity.CENTER);pad(note,0,6,0,0);add(hero,note);
+      gap(content,12);toggle("Зимние эффекты","Включить оформление во всех основных разделах банка",winter,true,v->winter=v);
+      title("Снегопад");toggle("Падающий снег","Плавные снежинки поверх интерфейса",winterSnow,true,v->winterSnow=v);
+      LinearLayout intensity=row();add(content,intensity);String[] labels={"Лёгкий","Обычный","Метель"};for(int i=0;i<3;i++){final int index=i;boolean selected=winterIntensity==i;TextView choice=text(labels[i],13,selected?accentText():a.WHITE,true);choice.setGravity(Gravity.CENTER);pad(choice,2,14,2,14);choice.setBackground(background(selected?tintedSurface():a.PANEL,14,selected?a.RED:border()));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(i<2)lp.rightMargin=dp(6);intensity.addView(choice,lp);choice.setOnClickListener(v->{winterIntensity=index;changed();});}
+      gap(content,10);winterSlider("Размер снежинок",winterSize,true);gap(content,8);winterSlider("Скорость снегопада",winterSpeed,false);
+      title("Украшения");toggle("Сугробы","Снежные шапки на карточках и кнопках",winterDrifts,true,v->winterDrifts=v);
+      toggle("Гирлянда","Цветные огни вверху экрана",winterGarland,true,v->winterGarland=v);
+      toggle("Снегоуборщик","Маленькая машина проезжает внизу экрана",winterPlow,true,v->winterPlow=v);
+      toggle("Цветные снежинки","Мягкие голубые, розовые и золотистые оттенки",winterColors,true,v->winterColors=v);
+      toggle("Дед Мороз и искры","Праздничные сани и мерцающий след",winterSanta,true,v->winterSanta=v);
+      toggle("Шапки на иконках","Новогодние колпачки на небольших значках",winterHats,true,v->winterHats=v);
+      if(y>0){ScrollView current=scroll;current.post(()->current.scrollTo(0,y));}
+    }
+    private void winterSlider(String name,int value,boolean size){LinearLayout block=column();pad(block,14,12,14,8);block.setBackground(background(a.PANEL,18,border()));LinearLayout line=row();TextView title=text(name,14,a.WHITE,true);line.addView(title,new LinearLayout.LayoutParams(0,-2,1));TextView number=text(value+"%",12,accentText(),true);line.addView(number);add(block,line);SeekBar seek=new SeekBar(a);seek.setMax(100);seek.setProgress(value);seek.setProgressTintList(ColorStateList.valueOf(a.RED));seek.setThumbTintList(ColorStateList.valueOf(a.RED));add(block,seek);add(content,block);seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onStartTrackingTouch(SeekBar bar){}public void onProgressChanged(SeekBar bar,int v,boolean user){if(user){if(size)winterSize=v;else winterSpeed=v;number.setText(v+"%");}}public void onStopTrackingTouch(SeekBar bar){save();}});}
     private boolean holiday(){Calendar c=Calendar.getInstance();int m=c.get(Calendar.MONTH),d=c.get(Calendar.DAY_OF_MONTH);return m==Calendar.DECEMBER||(m==Calendar.JANUARY&&d<=30);}
     void decorate(LinearLayout target){if(festive&&holiday())target.addView(new Garland(),new LinearLayout.LayoutParams(-1,dp(24)));}
     private final class Garland extends View{
