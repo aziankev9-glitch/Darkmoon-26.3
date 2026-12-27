@@ -6,8 +6,8 @@ android {
   applicationId 'ru.zhukhly.bank'
   minSdk 26
   targetSdk 35
-  versionCode 200
-  versionName '16.40'
+  versionCode 201
+  versionName '16.41'
   ndk { abiFilters 'arm64-v8a' }
  }
  buildTypes {
