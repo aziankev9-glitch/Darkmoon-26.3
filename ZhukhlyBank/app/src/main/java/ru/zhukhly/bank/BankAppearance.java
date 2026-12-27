@@ -158,7 +158,7 @@ final class BankAppearance {
       for(int i=0;i<ICONS.length;i++){int state=pm.getComponentEnabledSetting(alias(i));if(state==PackageManager.COMPONENT_ENABLED_STATE_ENABLED)return i;}
       return 0;
     }
-    private int iconResource(int i){if(i==0)return R.drawable.zh_icon;int res=a.getResources().getIdentifier("appearance_icon_"+i,"drawable",a.getPackageName());return res==0?R.drawable.zh_icon:res;}
+    int iconResource(int i){if(i==0)return R.drawable.zh_icon;int res=a.getResources().getIdentifier("appearance_icon_"+i,"drawable",a.getPackageName());return res==0?R.drawable.zh_icon:res;}
     private void changeIcon(int next){
       if(next==icon)return;
       PackageManager pm=a.getPackageManager();int previous=icon;
@@ -169,8 +169,21 @@ final class BankAppearance {
       }catch(Exception e){try{pm.setComponentEnabledSetting(alias(previous),PackageManager.COMPONENT_ENABLED_STATE_ENABLED,PackageManager.DONT_KILL_APP);if(next!=previous)pm.setComponentEnabledSetting(alias(next),PackageManager.COMPONENT_ENABLED_STATE_DISABLED,PackageManager.DONT_KILL_APP);}catch(Exception ignored){}Toast.makeText(a,"Не удалось изменить иконку",Toast.LENGTH_SHORT).show();}
     }
     private void iconContent(){
-      LinearLayout preview=column();preview.setGravity(Gravity.CENTER);pad(preview,12,25,12,18);preview.setBackground(background(tintedSurface(),24,border()));ImageView iv=new ImageView(a);iv.setImageResource(iconResource(icon));preview.addView(iv,new LinearLayout.LayoutParams(dp(105),dp(105)));gap(preview,12);TextView title=text(ICONS[icon],22,a.WHITE,true);title.setGravity(Gravity.CENTER);add(preview,title);TextView note=text("Текущая иконка",12,a.MUTED,false);note.setGravity(Gravity.CENTER);add(preview,note);add(content,preview);title("Коллекция иконок");
-      for(int k=0;k<ICONS.length;k+=4){LinearLayout r=row();r.setGravity(Gravity.TOP);add(content,r);for(int j=k;j<k+4;j++){final int index=j;LinearLayout cell=column();cell.setGravity(Gravity.CENTER);pad(cell,3,7,3,7);GradientDrawable d=background(index==icon?tintedSurface():a.PANEL,15,index==icon?a.RED:border());if(index==icon)d.setStroke(dp(2),a.RED);cell.setBackground(d);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(j<k+3)lp.rightMargin=dp(6);r.addView(cell,lp);ImageView img=new ImageView(a);img.setImageResource(iconResource(index));img.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(img,new LinearLayout.LayoutParams(-1,dp(56)));gap(cell,4);TextView label=text(ICONS[index],9,index==icon?accentText():a.MUTED,index==icon);label.setGravity(Gravity.CENTER);label.setMaxLines(2);add(cell,label);cell.setContentDescription("Иконка "+ICONS[index]+(index==icon?", выбрана":""));cell.setOnClickListener(v->changeIcon(index));}gap(content,8);}
+      LinearLayout preview=column();preview.setGravity(Gravity.CENTER);pad(preview,16,26,16,22);
+      GradientDrawable hero=new GradientDrawable(GradientDrawable.Orientation.TL_BR,new int[]{blend(a.PANEL,a.RED,.22f),a.PANEL,blend(a.PANEL,a.BG,.45f)});hero.setCornerRadius(dp(26));hero.setStroke(dp(1),blend(a.PANEL,a.RED,.48f));preview.setBackground(hero);
+      ImageView iv=new ImageView(a);iv.setScaleType(ImageView.ScaleType.FIT_CENTER);iv.setImageResource(iconResource(icon));preview.addView(iv,new LinearLayout.LayoutParams(dp(132),dp(132)));gap(preview,8);
+      TextView current=text(ICONS[icon],24,a.WHITE,true);current.setGravity(Gravity.CENTER);add(preview,current);gap(preview,6);
+      TextView active=text("✓  Текущая иконка",12,accentText(),true);active.setGravity(Gravity.CENTER);pad(active,12,7,12,7);active.setBackground(background(tintedSurface(),16,border()));preview.addView(active,new LinearLayout.LayoutParams(-2,-2));add(content,preview);
+      title("Коллекция иконок");
+      for(int k=0;k<ICONS.length;k+=3){LinearLayout r=row();r.setGravity(Gravity.TOP);add(content,r);
+        for(int j=k;j<k+3;j++){if(j>=ICONS.length){View space=new View(a);LinearLayout.LayoutParams slp=new LinearLayout.LayoutParams(0,1,1);if(j<k+2)slp.rightMargin=dp(8);r.addView(space,slp);continue;}final int index=j;boolean chosen=index==icon;
+          LinearLayout cell=column();cell.setGravity(Gravity.CENTER);pad(cell,4,9,4,12);GradientDrawable b=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{chosen?tintedSurface():a.PANEL,blend(a.PANEL,a.BG,.28f)});b.setCornerRadius(dp(19));b.setStroke(dp(chosen?2:1),chosen?a.RED:border());cell.setBackground(b);
+          LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);if(j<k+2)lp.rightMargin=dp(8);r.addView(cell,lp);
+          ImageView img=new ImageView(a);img.setImageResource(iconResource(index));img.setScaleType(ImageView.ScaleType.FIT_CENTER);cell.addView(img,new LinearLayout.LayoutParams(dp(82),dp(82)));
+          gap(cell,7);TextView label=text(ICONS[index],12,chosen?accentText():a.WHITE,chosen);label.setGravity(Gravity.CENTER);label.setMaxLines(1);add(cell,label);
+          if(chosen){TextView check=text("Выбрано",10,accentText(),true);check.setGravity(Gravity.CENTER);add(cell,check);}else{gap(cell,13);}
+          cell.setContentDescription("Иконка "+ICONS[index]+(chosen?", выбрана":""));cell.setOnClickListener(v->changeIcon(index));
+        }gap(content,10);}
       TextView tip=text("Иконка меняется на рабочем столе Android. Некоторые лаунчеры обновляют её с задержкой.",12,a.MUTED,false);pad(tip,3,8,3,6);add(content,tip);
     }
     private final class ThemeSample extends View {
@@ -184,7 +197,7 @@ final class BankAppearance {
       if(!winter){a.setContentView(target);decorate(target);return;}
       FrameLayout frame=new FrameLayout(a);frame.setBackgroundColor(a.BG);a.setContentView(frame);frame.addView(target,new FrameLayout.LayoutParams(-1,-1));
       if(winterGarland)target.addView(new Garland(),0,new LinearLayout.LayoutParams(-1,dp(23)));
-      WinterEffects effect=new WinterEffects(a,this,target);frame.addView(effect,new FrameLayout.LayoutParams(-1,-1));
+      WinterDecor.install(target,this);if(winterSnow||winterPlow||winterSanta){WinterEffects effect=new WinterEffects(a,this,target);frame.addView(effect,new FrameLayout.LayoutParams(-1,-1));}
     }
     private void renderWinter(boolean keep){
       int y=keep&&scroll!=null?scroll.getScrollY():0;screen=3;LinearLayout shell=column();shell.setBackgroundColor(a.BG);install(shell);
@@ -210,6 +223,13 @@ final class BankAppearance {
     private final class Garland extends View{
       final Paint p=new Paint(3);final int[] colors={0xffff526c,0xffffd66b,0xff56e6b1,0xff6aabff,0xffbf94ff};
       Garland(){super(a);}
-      @Override protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(0xff798194);Path line=new Path();line.moveTo(0,h*.18f);line.quadTo(w*.5f,h*.48f,w,h*.18f);c.drawPath(line,p);p.setStyle(Paint.Style.FILL);float phase=android.os.SystemClock.uptimeMillis()/600f;int count=Math.max(8,(int)(w/dp(23)));for(int i=0;i<count;i++){float u=(i+.5f)/count,x=u*w,y=h*(.18f+.60f*u*(1-u));int color=colors[i%colors.length];float glow=(float)(.65+.35*Math.sin(phase+i*.87));p.setColor(Color.argb((int)(55*glow),Color.red(color),Color.green(color),Color.blue(color)));c.drawCircle(x,y+h*.32f,h*.36f,p);p.setColor(0xff66717d);c.drawRoundRect(x-dp(2),y,x+dp(2),y+dp(5),dp(1),dp(1),p);p.setColor(color);p.setAlpha((int)(165+90*glow));c.drawOval(x-dp(3),y+dp(4),x+dp(3),y+dp(13),p);p.setAlpha(255);}if(isShown())postInvalidateDelayed(80);}
+      @Override protected void onDraw(Canvas c){
+        super.onDraw(c);float w=getWidth(),h=getHeight();p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(0xff6f7d88);Path line=new Path();line.moveTo(0,h*.12f);line.quadTo(w*.5f,h*.48f,w,h*.12f);c.drawPath(line,p);p.setStyle(Paint.Style.FILL);
+        float phase=android.os.SystemClock.uptimeMillis()/700f;int count=Math.max(8,(int)(w/dp(24)));for(int i=0;i<count;i++){float u=(i+.5f)/count,x=u*w,y=h*(.12f+.72f*u*(1-u));int color=colors[i%colors.length];float glow=(float)(.72+.28*Math.sin(phase+i*.87));float cy=y+dp(9),radius=dp(10);
+          int halo=Color.argb((int)(85*glow),Color.red(color),Color.green(color),Color.blue(color));p.setShader(new RadialGradient(x,cy,radius,halo,Color.TRANSPARENT,Shader.TileMode.CLAMP));c.drawCircle(x,cy,radius,p);p.setShader(null);
+          p.setColor(0xff48505a);c.drawRoundRect(x-dp(2.5f),y,x+dp(2.5f),y+dp(5),dp(1),dp(1),p);
+          p.setShader(new LinearGradient(x-dp(3),cy-dp(5),x+dp(3),cy+dp(5),blend(color,Color.WHITE,.45f),blend(color,0xff223044,.36f),Shader.TileMode.CLAMP));p.setAlpha((int)(180+75*glow));c.drawOval(x-dp(3.4f),y+dp(4),x+dp(3.4f),y+dp(14),p);p.setAlpha(255);p.setShader(null);p.setColor(0x99ffffff);c.drawOval(x-dp(1.8f),y+dp(5),x-dp(.4f),y+dp(8.5f),p);
+        }if(isShown()&&getWindowVisibility()==VISIBLE)postInvalidateDelayed(80);
+      }
     }
 }

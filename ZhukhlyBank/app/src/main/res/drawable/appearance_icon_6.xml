@@ -1,12 +1,2 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
- <path android:pathData="M28,0 L80,0 Q108,0 108,28 L108,80 Q108,108 80,108 L28,108 Q0,108 0,80 L0,28 Q0,0 28,0 Z">
-  <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="10" android:startY="0" android:endX="95" android:endY="108" android:startColor="#B78AFF" android:endColor="#402272"/></aapt:attr>
- </path>
- <path android:fillColor="#F8E9FF" android:fillAlpha=".085" android:pathData="M0,0 L108,0 L108,31 Q55,74 0,37 Z"/>
- <path android:pathData="M28,3 L80,3 Q105,3 105,28 L105,80 Q105,105 80,105 L28,105 Q3,105 3,80 L3,28 Q3,3 28,3 Z" android:strokeColor="#F8E9FF" android:strokeAlpha=".27" android:strokeWidth="1.6" android:fillColor="#00000000"/>
- <path android:strokeColor="#F8E9FF" android:strokeAlpha=".20" android:strokeWidth="1.6" android:fillColor="#00000000" android:pathData="M54,15 A39,39 0,1 1,53.99 15"/>
- <path android:fillColor="#13000000" android:pathData="M49,30 L59,30 L59,49 L77,30 L89,30 L67,57 L89,84 L76,84 L59,63 L59,84 L49,84 L49,63 L32,84 L19,84 L41,57 L19,30 L31,30 L49,49 Z"/>
- <path android:fillColor="#F8E9FF" android:pathData="M49,26 L59,26 L59,45 L77,26 L89,26 L67,53 L89,80 L76,80 L59,59 L59,80 L49,80 L49,59 L32,80 L19,80 L41,53 L19,26 L31,26 L49,45 Z"/>
- <path android:fillColor="#F8E9FF" android:fillAlpha=".8" android:pathData="M44,91 L64,91 L64,94 L44,94 Z"/>
-</vector>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/bank_premium_6" android:gravity="fill" android:filter="true" android:antialias="true"/>
